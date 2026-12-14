@@ -19,9 +19,13 @@ const eur2 = n => n.toLocaleString("fr-FR", {style: "currency", currency: "EUR"}
 const when = iso => iso ? new Date(iso).toLocaleString("fr-FR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
 const needMe = () => { if(ME) return true; askWho(); return false; };
 const typing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches("main input[type=text], main textarea")); };
+const sigs = {};
+// Renvoie true seulement si les données ont changé (pour ne pas redessiner pour rien).
 const loadT = async t => {
-  try{ store[t] = await sb(TABLE_Q[t]); failed[t] = false; }
-  catch(e){ failed[t] = true; }
+  try{
+    const rows = await sb(TABLE_Q[t]), sig = JSON.stringify(rows);
+    const changed = sig !== sigs[t] || failed[t]; sigs[t] = sig; store[t] = rows; failed[t] = false; return changed;
+  }catch(e){ const was = failed[t]; failed[t] = true; return !was; }
 };
 const ensure = t => { if(!asked[t]){ asked[t] = true; loadT(t).then(() => route(true)); } };
 const missing = t => `<div class="box"><h3>⚙️ Il manque la table « ${t} »</h3><p class="small">Le SQL de cette fonctionnalité n'a pas encore été lancé dans Supabase. Une fois fait, recharge la page.</p></div>`;
@@ -158,31 +162,53 @@ function viewCarte(el, arg, quiet){
 }
 
 /* ---------------- Transport ---------------- */
+function carCalc(){
+  const n = x => parseFloat(String(document.getElementById(x)?.value || "0").replace(",", ".")) || 0;
+  const cars = n("car-n"), run = n("car-run"), park = n("car-park"), days = n("car-days");
+  const tot = cars * (run + park * days), per = tot / 6;
+  const o = document.getElementById("car-out"); if(o) o.innerHTML = `<b>${eur2(per)}</b> par personne <small>(${eur2(tot)} pour le groupe, hors location)</small>`;
+}
+document.addEventListener("input", e => { if(e.target.closest("#car-calc")) carCalc(); });
 function viewTransport(el){
+  const opt = (i, emo, title, tag, body) => `<div class="step" style="--i:${i}"><span class="n">${emo}</span><div><h3>${title}${tag ? ` <span class="tag spa">${tag}</span>` : ""}</h3>${body}</div></div>`;
   const lines = [
     ["Les Menuires", "S63", "≈ 45 min", "Saint-Martin-de-Belleville ≈ 30 min"],
     ["Val Thorens", "S63", "≈ 1 h 15", "même ligne, terminus place des Arolles"],
     ["Méribel", "S64", "≈ 30 à 45 min", "Méribel-Village puis centre ; Mottaret ≈ 1 h 10"]
   ];
-  el.innerHTML = `<section class="panel">${tableHead("🚆", "Transport sans voiture", "Paris → Moûtiers en train, puis bus jusqu'à la station. Durées indicatives, selon la circulation.")}
-    <div class="steps">
-      <div class="step" style="--i:0"><span class="n">1</span><div><h3>Train jusqu'à Moûtiers</h3>
-        <p>Gare de <b>Moûtiers-Salins-Brides-les-Bains</b>, desservie en hiver par des TGV directs. Les billets TGV INOUI pour les voyages du 7 janvier au 2 juillet 2027 sont <b>en vente depuis le 12 novembre 2026</b> : le 6 mars est un samedi de forte affluence, mieux vaut réserver tôt.</p>
-        <p class="small">Compter environ 4 h 30 à 5 h depuis Paris selon le train (à vérifier sur la page de réservation).</p>
-        <a class="btn" href="https://www.sncf-connect.com/" target="_blank" rel="noopener">Réserver sur SNCF Connect ↗</a></div></div>
-      <div class="step" style="--i:1"><span class="n">2</span><div><h3>Bus Altibus depuis la gare</h3>
-        <p>La gare routière est juste à côté de la gare SNCF.</p>
+  el.innerHTML = `<section class="panel">${tableHead("🚆", "Comment y aller", "Plusieurs façons de rejoindre les 3 Vallées. Durées et prix indicatifs au départ de Paris : adapte selon ta ville.")}
+    <div class="cmp-wrap"><table class="cmp tr-table">
+      <tr><th>Option</th><th>Durée environ</th><th>Sans voiture ?</th><th>Bon pour</th></tr>
+      <tr><td>🚆 Train + bus</td><td>≈ 4 h 30 de TGV + 45 min à 1 h 15 de bus</td><td>Oui</td><td>Le plus simple pour le groupe</td></tr>
+      <tr><td>🚗 Voiture</td><td>≈ 6 h 30 à 7 h + 1 h depuis Moûtiers</td><td>Non</td><td>Souplesse, gros bagages et skis</td></tr>
+      <tr><td>✈️ Avion + navette</td><td>vol + 2 h 30 de transfert (Genève ou Lyon)</td><td>Oui</td><td>Ceux qui partent de loin</td></tr>
+      <tr><td>🚌 Car longue distance</td><td>≈ 8 à 10 h</td><td>Oui</td><td>Petit budget</td></tr>
+      <tr><td>🚕 Taxi depuis Moûtiers</td><td>35 min à 1 h</td><td>Oui</td><td>Dernier kilomètre, avec les bagages</td></tr>
+    </table></div>
+    <div class="steps" style="margin-top:16px">
+      ${opt(0, "🚆", "Train + bus", "Sans voiture", `<p>Gare de <b>Moûtiers-Salins-Brides-les-Bains</b>, desservie en hiver par des TGV directs (4 h 23 sans changement depuis Paris selon SNCF Connect). Les billets pour les voyages du 7 janvier au 2 juillet 2027 sont <b>en vente depuis le 12 novembre 2026</b> : le 6 mars est un samedi chargé, réserve tôt.</p>
+        <p>Puis bus Altibus depuis la gare routière, juste à côté de la gare SNCF :</p>
         <div class="lines">${lines.map(l => `<div><b>${l[0]}</b><span class="tag">Ligne ${l[1]}</span><span>${l[2]}</span><small>${l[3]}</small></div>`).join("")}</div>
-        <div class="row"><a class="btn" href="https://www.altibus.com/en/arriving-by-train/moutiers/" target="_blank" rel="noopener">Horaires et billets Altibus ↗</a>
-        <a class="btn ghost" href="https://www.les3vallees.com/en/access-map/by-bus/from-moutiers/" target="_blank" rel="noopener">Infos 3 Vallées ↗</a></div></div></div>
-      <div class="step" style="--i:2"><span class="n">3</span><div><h3>Plan B : taxi depuis Moûtiers</h3>
-        <p>Tarifs indicatifs affichés par les 3 Vallées, pour 1 à 4 personnes (donc 2 taxis pour 6) : <b>Méribel centre 65 €</b>, <b>Les Menuires 85 €</b>, <b>Val Thorens 110 €</b>. Réservation : Taxis de Moûtiers, +33 4 79 24 22 74.</p></div></div>
-      <div class="step" style="--i:3"><span class="n">4</span><div><h3>Bon à savoir</h3>
-        <ul><li>Samedi = jour de changement de locataires : trains et bus sont chargés, prévois de la marge.</li>
-        <li>Demande à l'hébergeur l'heure d'arrivée possible et si les bagages peuvent être déposés avant.</li>
-        <li>Note ton arrêt de bus exact auprès de l'hébergeur : il dépend du quartier de la station.</li></ul></div></div>
+        <div class="row"><a class="btn" href="https://www.sncf-connect.com/" target="_blank" rel="noopener">Billets de train ↗</a><a class="btn ghost" href="https://www.altibus.com/en/arriving-by-train/moutiers/" target="_blank" rel="noopener">Horaires bus Altibus ↗</a></div>`)}
+      ${opt(1, "🚗", "En voiture", "", `<p>Paris → Val Thorens : environ 630 km, compter 6 h 30 à 7 h sans bouchons, dont 1 h de route de montagne depuis Moûtiers. Pour 6 adultes avec skis et bagages, prévois <b>2 voitures</b> (ou un minibus de location).</p>
+        <ul><li><b>Équipement obligatoire</b> du 1er novembre au 31 mars : pneus hiver ou 4 saisons marqués 3PMSF, ou chaînes. Si tu loues, demande-le au loueur.</li>
+        <li><b>Parking</b> : obligatoire et payant en station (souvent 15 à 20 € par jour, selon les stations), vérifie si le logement a une place.</li>
+        <li><b>Samedi</b> : jour de grands départs, la route est très chargée. Partir tôt ou la veille aide beaucoup.</li></ul>
+        <div class="box" id="car-calc"><h3>🧮 Estimer le coût par personne</h3>
+          <div class="calc"><label>Voitures<input type="text" id="car-n" inputmode="numeric" value="2"></label>
+          <label>Carburant + péages A/R par voiture (€)<input type="text" id="car-run" inputmode="decimal" value="270"></label>
+          <label>Parking par jour (€)<input type="text" id="car-park" inputmode="decimal" value="17"></label>
+          <label>Jours de parking<input type="text" id="car-days" inputmode="numeric" value="7"></label></div>
+          <p id="car-out" class="car-out"></p><p class="small">Valeurs de départ approximatives, à ajuster. Ne comprend pas la location d'une voiture.</p></div>
+        <div class="row"><a class="btn ghost" href="https://www.les3vallees.com/en/access-map/carpooling" target="_blank" rel="noopener">Accès en voiture, 3 Vallées ↗</a><a class="btn ghost" href="https://www.google.com/maps/dir/Paris/Val+Thorens" target="_blank" rel="noopener">Itinéraire Google Maps ↗</a></div>`)}
+      ${opt(2, "✈️", "Avion + navette", "", `<p>Utile si une partie du groupe part de loin. Depuis l'aéroport de <b>Genève</b> ou de <b>Lyon Saint-Exupéry</b>, des navettes Altibus rejoignent Moûtiers ou directement la station : environ 2 h 30 de transfert. La navette Lyon LYS'Express circule les vendredis, samedis et dimanches de la saison (du 11 décembre 2026 au 3 avril 2027), à partir de 49 €.</p>
+        <div class="row"><a class="btn ghost" href="https://www.altibus.com/en/arriving-by-plane/geneva-airport" target="_blank" rel="noopener">Navettes depuis Genève ↗</a><a class="btn ghost" href="https://www.altibus.com/en/arriving-by-plane/lyon-saint-exupery-airport/" target="_blank" rel="noopener">Navettes depuis Lyon ↗</a></div>`)}
+      ${opt(3, "🚌", "Car longue distance", "Petit budget", `<p>Des cars (FlixBus, Ben's Bus depuis Lyon) desservent Val Thorens et les stations voisines, mais le trajet est long, environ 8 à 10 h depuis Paris. Vérifie les arrêts, certains terminent à Moûtiers.</p>
+        <div class="row"><a class="btn ghost" href="https://www.flixbus.fr/voyages-car/paris-val-thorens" target="_blank" rel="noopener">FlixBus Paris–Val Thorens ↗</a></div>`)}
+      ${opt(4, "🚕", "Taxi depuis Moûtiers", "", `<p>Tarifs indicatifs affichés par les 3 Vallées pour 1 à 4 personnes (donc 2 taxis pour 6) : <b>Méribel centre 65 €</b>, <b>Les Menuires 85 €</b>, <b>Val Thorens 110 €</b>. Réservation : Taxis de Moûtiers, +33 4 79 24 22 74.</p>`)}
     </div>
-    <p class="small">Sources : SNCF Voyageurs, Altibus, 3vallees.com. Vérifie les horaires avant de réserver.</p></section>`;
+    <p class="small">Sources : SNCF Connect et SNCF Voyageurs, Altibus, les3vallees.com, guide-ski.fr, FlixBus. Vérifie les horaires et tarifs avant de réserver.</p></section>`;
+  carCalc();
 }
 
 /* ---------------- Budget ---------------- */
@@ -399,8 +425,8 @@ cmpSync();
 loadT("comments").then(() => { const h = decodeURIComponent(location.hash.slice(1)); if(DATA.some(d => d.id === h)) cmRefresh(h); });
 setInterval(async () => {
   const h = decodeURIComponent(location.hash.slice(1)), base = h.split("/")[0];
-  if(EXTRA.needs[base]){ await Promise.all(EXTRA.needs[base].map(loadT)); route(true); }
-  else if(DATA.some(d => d.id === h)){ await loadT("comments"); if(!typing()) cmRefresh(h); }
+  if(EXTRA.needs[base]){ const ch = await Promise.all(EXTRA.needs[base].map(loadT)); if(ch.some(Boolean)) route(true); }
+  else if(DATA.some(d => d.id === h)){ if(await loadT("comments") && !typing()) cmRefresh(h); }
 }, 25000);
 
 /* ---------------- Forfaits de ski ---------------- */

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -87,7 +87,7 @@
 </footer>
 
 <script src="supa.js?v=11"></script>
-<script src="extra.js?v=2"></script>
+<script src="extra.js?v=4"></script>
 <script>
 const REPO = "rteyssandier/ski-2027";
 const Q = "?checkin=2027-03-06&checkout=2027-03-13&adults=6";
@@ -115,13 +115,16 @@ const eur = n => n.toLocaleString("fr-FR") + " €";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let current = "budget";
 const VOTES = {}; // listing_id -> {up, down, by:{prénom: 1|-1}}
-let votesLoaded = false, votesError = false;
+let votesLoaded = false, votesError = false, votesSig = null;
 const V = id => VOTES[id] || (VOTES[id] = {up:0, down:0, by:{}});
 const score = d => { const v = VOTES[d.id]; return v ? v.up - v.down : 0; };
 
 async function loadVotes(){
   try{
     const rows = await sb("votes?select=listing_id,voter,value");
+    const sig = JSON.stringify(rows.map(r => [r.listing_id, r.voter, r.value]).sort());
+    if(sig === votesSig && !votesError){ return; }   // rien n'a changé : on ne redessine pas
+    votesSig = sig;
     for(const k in VOTES) delete VOTES[k];
     rows.forEach(r => { const v = V(r.listing_id); v.by[r.voter] = r.value; r.value > 0 ? v.up++ : v.down++; });
     votesLoaded = true; votesError = false;
@@ -312,7 +315,7 @@ function route(quiet){
 
 // ---------- Checklist ----------
 const SECTION_ORDER = ["🏢 Vacances validées par le travail", "🏠 Logement", "🚆 Train réservé", "🎿 Matériel loué", "🎟️ Forfait de ski"];
-let CL_ROWS = null;
+let CL_ROWS = null, clSig = null;
 const fmtDate = iso => iso ? new Date(iso).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}) : "";
 function renderChecklist(quiet){
   const box = document.getElementById("sections");
@@ -348,7 +351,12 @@ function renderChecklist(quiet){
   }).join("");
 }
 async function loadChecklist(){
-  try{ CL_ROWS = await sb("checklist?select=*&order=task"); }
+  try{
+    const rows = await sb("checklist?select=*&order=task");
+    const sig = JSON.stringify(rows);
+    if(sig === clSig && CL_ROWS) return;   // rien n'a changé : on ne redessine pas
+    clSig = sig; CL_ROWS = rows;
+  }
   catch(e){ document.getElementById("summary").textContent = "Checklist indisponible pour le moment"; }
   if(!document.getElementById("checklist-view").hidden) renderChecklist(true);
 }
