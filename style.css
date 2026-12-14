@@ -362,3 +362,11 @@
   .panel,.box,.day,.section,.person,.exp,.step{background:#fff!important;border:1px solid #bbb!important;break-inside:avoid}
   input,textarea{background:#fff!important;border:1px solid #bbb!important}
 }
+
+  .pin-dialog{max-width:420px;padding:18px}
+  .pin-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.pin-top h2{margin:0;font-size:24px}.pin-top .btn{padding:8px 14px}
+  .pin-hud{display:flex;justify-content:space-between;margin:10px 0;font-size:14px;color:var(--muted)}.pin-hud b{color:var(--ink)}.pin-hud [data-balls]{color:var(--lime);letter-spacing:3px}
+  .pin-cv{display:block;margin:0 auto;height:min(58vh,560px);max-width:100%;aspect-ratio:360/560;border-radius:18px;border:1px solid var(--line);touch-action:none}
+  .pin-msg{min-height:20px;margin:8px 0;text-align:center}
+  .pin-ctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.pin-ctl .btn{padding:16px 10px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .pin-help{text-align:center;margin:8px 0 0}

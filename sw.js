@@ -1,6 +1,6 @@
 // Service worker : installation sur téléphone, démarrage hors ligne, photos gardées en cache.
 const VERSION = "ski2027-v1";
-const SHELL = ["./", "style.css", "supa.js", "extra.js", "snow.js", "favicon.svg", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const SHELL = ["./", "style.css", "supa.js", "extra.js", "pinball.js", "snow.js", "favicon.svg", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 const IMG_CACHE = "ski2027-img";
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
