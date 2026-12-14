@@ -9,20 +9,47 @@
     [10, 190, 10, 430], [10, 430, 100, 500],          // côté gauche + guide
     [322, 215, 322, 430], [322, 430, 232, 500]        // guide droit
   ];
-  const BUMPERS = [{x: 120, y: 190, r: 22, c: C.pink}, {x: 230, y: 190, r: 22, c: C.cyan}, {x: 175, y: 270, r: 22, c: C.violet}];
+  const BUMPERS = [{x: 112, y: 205, r: 22, c: "#34d399", pts: 150, kind: "pine"}, {x: 238, y: 205, r: 22, c: "#34d399", pts: 150, kind: "pine"}, {x: 175, y: 285, r: 26, c: "#ff8a3d", pts: 500, kind: "chalet"}, {x: 175, y: 150, r: 16, c: C.cyan, pts: 250, kind: "snow"}];
+  const GATES = [{x: 110, y: 92}, {x: 175, y: 70}, {x: 240, y: 92}];
+  const flakes = Array.from({length: 40}, () => ({x: Math.random() * W, y: Math.random() * H, s: 0.4 + Math.random() * 1.2, r: 0.8 + Math.random() * 1.6}));
+  let scores = {}, tableMissing = false, poll = 0;
   const FL = [
-    {px: 100, py: 500, len: 60, rest: 0.5, up: -0.45, dir: 1, a: 0.5, w: 0},
-    {px: 232, py: 500, len: 60, rest: Math.PI - 0.5, up: Math.PI + 0.45, dir: -1, a: Math.PI - 0.5, w: 0}
+    {px: 100, py: 500, len: 54, rest: 0.45, up: -0.5, dir: 1, a: 0.5, w: 0},
+    {px: 232, py: 500, len: 54, rest: Math.PI - 0.45, up: Math.PI + 0.5, dir: -1, a: Math.PI - 0.5, w: 0}
   ];
 
   function newBall(){ return {x: 337, y: 500, vx: 0, vy: 0, lane: true}; }
   function reset(){
-    st = {score: 0, balls: 3, ball: newBall(), over: false, flash: [0, 0, 0], msg: "Maintiens Espace (ou « Lancer ») puis relâche", power: 0};
+    st = {gates: [0, 0, 0], score: 0, balls: 3, ball: newBall(), over: false, flash: [0, 0, 0], msg: "Maintiens Espace (ou « Lancer ») puis relâche ⛷️", power: 0};
     FL.forEach(f => { f.a = f.rest; f.w = 0; });
     hud();
   }
-  function best(){ try{ return +localStorage.getItem("ski2027-flipper") || 0; }catch(e){ return 0; } }
-  function saveBest(){ try{ if(st.score > best()) localStorage.setItem("ski2027-flipper", st.score); }catch(e){} }
+  function localBest(){ try{ return +localStorage.getItem("ski2027-flipper") || 0; }catch(e){ return 0; } }
+  function best(){ return Math.max(localBest(), (typeof ME !== "undefined" && ME && scores[ME]) || 0); }
+  function saveBest(){
+    if(!st || !st.score) return;
+    try{ if(st.score > localBest()) localStorage.setItem("ski2027-flipper", st.score); }catch(e){}
+    if(typeof ME === "undefined" || !ME){ st.msg = (st.msg || "") + " Choisis « Qui suis-je ? » pour enregistrer ton score."; return; }
+    if(st.score <= (scores[ME] || 0)) return;
+    scores[ME] = st.score; board();
+    sb("flipper?on_conflict=name", {method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: {name: ME, best: st.score, updated_at: new Date().toISOString()}})
+      .catch(() => { tableMissing = true; board(); });
+  }
+  async function loadScores(){
+    try{
+      const rows = await sb("flipper?select=name,best");
+      tableMissing = false;
+      (rows || []).forEach(r => { scores[r.name] = Math.max(scores[r.name] || 0, r.best); });
+    }catch(e){ tableMissing = true; }
+    board();
+  }
+  function board(){
+    const el = dlg.querySelector("[data-board]"); if(!el) return;
+    const rows = PEOPLE.map(p => [p, scores[p] || 0]).sort((a, b) => b[1] - a[1]);
+    const medal = ["🥇", "🥈", "🥉"];
+    el.innerHTML = rows.map((r, i) => `<li class="${typeof ME !== "undefined" && r[0] === ME ? "me" : ""}"><span class="rk">${r[1] ? (medal[i] || i + 1) : "–"}</span>${avatar(r[0])}<span class="nm">${r[0]}</span><b>${r[1] || ""}</b></li>`).join("")
+      + (tableMissing ? `<li class="warn">Classement partagé indisponible : table « flipper » manquante dans Supabase.</li>` : "");
+  }
   function hud(){
     dlg.querySelector("[data-score]").textContent = st.score;
     dlg.querySelector("[data-balls]").textContent = "●".repeat(Math.max(st.balls, 0)) || "–";
@@ -79,7 +106,15 @@
         if(vn < 0){ b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; }
         const s = Math.hypot(b.vx, b.vy), tgt = Math.max(s, 480);
         b.vx = b.vx / s * tgt; b.vy = b.vy / s * tgt;
-        st.score += 100; st.flash[i] = 1; hud();
+        st.score += p.pts; st.flash[i] = 1; hud();
+      }
+    });
+    // portes de slalom
+    GATES.forEach((g, i) => {
+      if(!st.gates[i] && Math.hypot(b.x - g.x, b.y - g.y) < 13){
+        st.gates[i] = 1; st.score += 300; st.msg = "Porte ! +300";
+        if(st.gates.every(Boolean)){ st.score += 2000; st.gates = [0, 0, 0]; st.msg = "🏁 SLALOM COMPLET ! +2000"; }
+        hud();
       }
     });
     // flippers
@@ -88,6 +123,7 @@
       bounceSeg(b, f.px, f.py, x2, y2, R + 6, 0.35, f.px, f.py, f.w);
     });
     if(b.x < 322 && b.lane && b.y < 215) b.lane = false;
+    if(!b.lane) bounceSeg(b, 322, 218, 350, 218, R, 0.3); // clapet : on ne rentre plus dans le couloir
     // perdu
     if(b.y > H + 30){
       st.balls--; saveBest();
@@ -97,41 +133,76 @@
     }
   }
 
+  function pine(x, y, r, c, f){
+    ctx.fillStyle = c; ctx.globalAlpha = 0.35 + f * 0.6;
+    for(let k = 0; k < 3; k++){
+      const w = r * (1.5 - k * 0.35), top = y - r + k * r * 0.55;
+      ctx.beginPath(); ctx.moveTo(x, top - r * 0.35); ctx.lineTo(x + w * 0.9, top + r * 0.75); ctx.lineTo(x - w * 0.9, top + r * 0.75); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = "#e8f6ff";
+    ctx.beginPath(); ctx.moveTo(x, y - r * 1.35); ctx.lineTo(x + r * 0.35, y - r * 0.75); ctx.lineTo(x - r * 0.35, y - r * 0.75); ctx.closePath(); ctx.fill();
+  }
   function draw(){
     ctx.clearRect(0, 0, W, H);
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#151b3a"); g.addColorStop(1, "#0b1020");
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0e1b3d"); g.addColorStop(0.6, "#1a2f5e"); g.addColorStop(1, "#0b1020");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // montagnes enneigées
+    ctx.fillStyle = "rgba(160,200,255,.13)";
+    ctx.beginPath(); ctx.moveTo(10, 400); ctx.lineTo(70, 330); ctx.lineTo(110, 370); ctx.lineTo(180, 300); ctx.lineTo(250, 380); ctx.lineTo(300, 340); ctx.lineTo(322, 400); ctx.lineTo(322, 440); ctx.lineTo(10, 440); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.2)";
+    ctx.beginPath(); ctx.moveTo(180, 300); ctx.lineTo(158, 326); ctx.lineTo(172, 322); ctx.lineTo(182, 334); ctx.lineTo(196, 322); ctx.lineTo(205, 326); ctx.closePath(); ctx.fill();
+    // neige qui tombe
+    ctx.fillStyle = "rgba(255,255,255,.7)";
+    flakes.forEach(f => { f.y += f.s; f.x += Math.sin(f.y / 30) * 0.3; if(f.y > H){ f.y = -4; f.x = Math.random() * W; } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); });
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    // contour
-    ctx.strokeStyle = C.violet; ctx.lineWidth = 4; ctx.shadowColor = C.violet; ctx.shadowBlur = 10;
+    // contour glacé
+    ctx.strokeStyle = "#9fdcff"; ctx.lineWidth = 4; ctx.shadowColor = C.cyan; ctx.shadowBlur = 10;
     ctx.beginPath(); ctx.arc(180, 190, 170, Math.PI, 0); ctx.stroke();
     WALLS.forEach(w => { ctx.beginPath(); ctx.moveTo(w[0], w[1]); ctx.lineTo(w[2], w[3]); ctx.stroke(); });
     ctx.shadowBlur = 0;
-    // bumpers
+    // portes de slalom
+    GATES.forEach((gt, i) => {
+      const on = st.gates[i], col = i === 1 ? "#3b82f6" : C.pink;
+      ctx.strokeStyle = on ? C.lime : col; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(gt.x - 9, gt.y + 9); ctx.lineTo(gt.x - 9, gt.y - 9); ctx.moveTo(gt.x + 9, gt.y + 9); ctx.lineTo(gt.x + 9, gt.y - 9); ctx.stroke();
+      ctx.fillStyle = on ? C.lime : col; ctx.beginPath(); ctx.moveTo(gt.x - 9, gt.y - 9); ctx.lineTo(gt.x - 1, gt.y - 5); ctx.lineTo(gt.x - 9, gt.y - 1); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(gt.x + 9, gt.y - 9); ctx.lineTo(gt.x + 17, gt.y - 5); ctx.lineTo(gt.x + 9, gt.y - 1); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "700 9px Inter,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText("300", gt.x + 4, gt.y + 20);
+    });
+    // bumpers : sapins, chalet, boule de neige
     BUMPERS.forEach((p, i) => {
       const f = st.flash[i]; st.flash[i] = Math.max(0, f - 0.06);
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + f * 4, 0, 7);
-      ctx.fillStyle = p.c; ctx.globalAlpha = 0.25 + f * 0.6; ctx.fill(); ctx.globalAlpha = 1;
-      ctx.strokeStyle = p.c; ctx.lineWidth = 3; ctx.shadowColor = p.c; ctx.shadowBlur = 8 + f * 16; ctx.stroke(); ctx.shadowBlur = 0;
-      ctx.fillStyle = "#fff"; ctx.font = "700 12px Inter,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("100", p.x, p.y);
+      ctx.shadowColor = p.c; ctx.shadowBlur = 8 + f * 18;
+      if(p.kind === "pine") pine(p.x, p.y + 4, p.r, p.c, f);
+      else if(p.kind === "chalet"){
+        ctx.globalAlpha = 0.4 + f * 0.6; ctx.fillStyle = p.c;
+        ctx.fillRect(p.x - 18, p.y - 4, 36, 22);
+        ctx.fillStyle = "#7c3f12"; ctx.beginPath(); ctx.moveTo(p.x - 24, p.y - 2); ctx.lineTo(p.x, p.y - 24); ctx.lineTo(p.x + 24, p.y - 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(p.x - 14, p.y - 10); ctx.lineTo(p.x, p.y - 24); ctx.lineTo(p.x + 14, p.y - 10); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+      }else{
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + f * 4, 0, 7); ctx.fillStyle = "#eaf6ff"; ctx.globalAlpha = 0.45 + f * 0.5; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = p.c; ctx.lineWidth = 3; ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff"; ctx.font = "800 12px Inter,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(p.pts, p.x, p.kind === "pine" ? p.y + 12 : p.kind === "chalet" ? p.y + 9 : p.y);
     });
-    // flippers
+    // skis (flippers)
     FL.forEach(f => {
       ctx.beginPath(); ctx.moveTo(f.px, f.py); ctx.lineTo(f.px + Math.cos(f.a) * f.len, f.py + Math.sin(f.a) * f.len);
-      ctx.strokeStyle = C.sun; ctx.lineWidth = 13; ctx.shadowColor = C.sun; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = f.dir > 0 ? C.pink : C.sun; ctx.lineWidth = 12; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
       ctx.beginPath(); ctx.arc(f.px, f.py, 4, 0, 7); ctx.fillStyle = "#0b1020"; ctx.fill();
     });
-    // piston du lanceur
+    // lanceur
     const pw = keys.charge ? st.power : 0;
     ctx.fillStyle = C.lime; ctx.fillRect(326, 512 + pw * 6, 22, 5);
-    // bille
+    // boule de neige
     const b = st.ball;
     ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 7);
-    const bg = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, R); bg.addColorStop(0, "#fff"); bg.addColorStop(1, "#9aa6c8");
+    const bg = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, R); bg.addColorStop(0, "#fff"); bg.addColorStop(1, "#b9d4ee");
     ctx.fillStyle = bg; ctx.fill();
-    // jauge de puissance
     if(keys.charge){ ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(354, 300, 4, 200); ctx.fillStyle = C.lime; ctx.fillRect(354, 500 - 200 * st.power, 4, 200 * st.power); }
-    // message
     dlg.querySelector("[data-msg]").textContent = st.msg;
   }
 
@@ -169,9 +240,9 @@
     dlg = document.createElement("dialog");
     dlg.className = "who-dialog pin-dialog"; dlg.setAttribute("aria-labelledby", "pin-title");
     dlg.innerHTML = `<form method="dialog">
-      <div class="pin-top"><h2 id="pin-title">Flipper 🎰</h2><button class="btn ghost" value="close" aria-label="Fermer le flipper">Fermer</button></div>
+      <div class="pin-top"><h2 id="pin-title">Flipper ⛷️</h2><button class="btn ghost" value="close" aria-label="Fermer le flipper">Fermer</button></div>
       <div class="pin-hud"><span>Score <b data-score>0</b></span><span data-balls aria-label="Billes restantes"></span><span>Record <b data-best>0</b></span></div>
-      <canvas class="pin-cv" aria-label="Table de flipper" role="img"></canvas>
+      <div class="pin-wrap"><canvas class="pin-cv" aria-label="Table de flipper" role="img"></canvas><aside class="pin-board"><h3>🏆 Classement</h3><ol data-board></ol></aside></div>
       <p class="small pin-msg" data-msg role="status"></p>
       <div class="pin-ctl">
         <button type="button" class="btn" data-b="L" aria-label="Flipper gauche">◀</button>
@@ -194,13 +265,13 @@
     });
     document.addEventListener("keydown", e => onKey(e, true));
     document.addEventListener("keyup", e => onKey(e, false));
-    dlg.addEventListener("close", () => { cancelAnimationFrame(raf); raf = 0; keys.L = keys.R = keys.charge = false; saveBest(); });
+    dlg.addEventListener("close", () => { clearInterval(poll); cancelAnimationFrame(raf); raf = 0; keys.L = keys.R = keys.charge = false; saveBest(); });
     dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); });
   }
 
   window.openPinball = function(){
     if(!dlg) build();
-    reset();
+    reset(); board(); loadScores(); clearInterval(poll); poll = setInterval(loadScores, 8000);
     dlg.showModal();
     last = 0; acc = 0;
     if(!raf) raf = requestAnimationFrame(frame);
