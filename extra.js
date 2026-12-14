@@ -450,7 +450,6 @@ function viewPlanning(el){
   const rows = store.planning || [], get = (d, s) => rows.find(r => r.day === d && r.slot === s);
   el.innerHTML = `<section class="panel">${tableHead("📅", "Planning de la semaine", "Écris ce qui est prévu : l'enregistrement se fait quand tu quittes la case ou que tu appuies sur Entrée.")}
     ${exportBtns("planning")}
-    <p><button type="button" class="btn ghost" data-pinball>test</button></p>
     <div class="plan">${WEEK.map((d, i) => `<div class="day" style="--i:${i}"><h3>${dayLabel(d)}</h3>${HINT[d] ? `<p class="small">${HINT[d]}${i === 0 && chosenId() ? " · " + esc(DATA.find(x => x.id === chosenId())?.name || "") : ""}</p>` : ""}
       ${SLOTS.map(s => { const r = get(d, s[0]); return `<label><span>${s[1]}</span><input type="text" data-day="${d}" data-slot="${s[0]}" maxlength="120" placeholder="${s[2]}" value="${r ? esc(r.content) : ""}">${r && r.updated_by ? `<small>${esc(r.updated_by)}</small>` : ""}</label>`; }).join("")}
     </div>`).join("")}</div></section>`;
