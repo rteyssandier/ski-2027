@@ -9,7 +9,12 @@
     [10, 190, 10, 430], [10, 430, 100, 500],          // côté gauche + guide
     [322, 215, 322, 430], [322, 430, 232, 500]        // guide droit
   ];
-  const BUMPERS = [{x: 112, y: 205, r: 22, c: "#34d399", pts: 150, kind: "pine"}, {x: 238, y: 205, r: 22, c: "#34d399", pts: 150, kind: "pine"}, {x: 175, y: 285, r: 26, c: "#ff8a3d", pts: 500, kind: "chalet"}, {x: 175, y: 150, r: 16, c: C.cyan, pts: 250, kind: "snow"}];
+  const BUMPERS = [{x: 112, y: 205, r: 22, c: "#34d399", pts: 150, kind: "pine"}, {x: 238, y: 205, r: 22, c: "#34d399", pts: 150, kind: "pine"}, {x: 175, y: 285, r: 26, c: "#ff8a3d", pts: 500, kind: "chalet"}, {x: 175, y: 150, r: 16, c: C.cyan, pts: 250, kind: "snow"}, {x: 112, y: 395, r: 15, c: "#e2e8f0", pts: 100, kind: "snowman"}, {x: 250, y: 380, r: 15, c: "#e2e8f0", pts: 100, kind: "snowman"}];
+  const RAMPS = [
+    {p0: {x: 50, y: 345}, p1: {x: 28, y: 190}, p2: {x: 125, y: 118}, rad: 15, pts: 1000, col: C.pink, dur: 1.0},
+    {p0: {x: 297, y: 350}, p1: {x: 300, y: 200}, p2: {x: 232, y: 122}, rad: 15, pts: 750, col: C.sun, dur: 0.9}
+  ];
+  let puffs = [];
   const GATES = [{x: 110, y: 92}, {x: 175, y: 70}, {x: 240, y: 92}];
   const flakes = Array.from({length: 40}, () => ({x: Math.random() * W, y: Math.random() * H, s: 0.4 + Math.random() * 1.2, r: 0.8 + Math.random() * 1.6}));
   let scores = {}, tableMissing = false, poll = 0;
@@ -18,9 +23,9 @@
     {px: 232, py: 500, len: 54, rest: Math.PI - 0.45, up: Math.PI + 0.5, dir: -1, a: Math.PI - 0.5, w: 0}
   ];
 
-  function newBall(){ return {x: 337, y: 500, vx: 0, vy: 0, lane: true}; }
+  function newBall(){ return {x: 337, y: 500, vx: 0, vy: 0, lane: true, ride: null, cool: 0}; }
   function reset(){
-    st = {gates: [0, 0, 0], score: 0, balls: 3, ball: newBall(), over: false, flash: [0, 0, 0], msg: "Maintiens Espace (ou « Lancer ») puis relâche ⛷️", power: 0};
+    puffs = []; st = {still: 0, gates: [0, 0, 0], score: 0, balls: 3, ball: newBall(), over: false, flash: BUMPERS.map(() => 0), msg: "Maintiens Espace (ou « Lancer ») puis relâche ⛷️", power: 0};
     FL.forEach(f => { f.a = f.rest; f.w = 0; });
     hud();
   }
@@ -81,6 +86,22 @@
       f.a += move; f.w = move / DT;
     });
     if(b.waiting) return;
+    if(b.cool > 0) b.cool -= DT;
+    if(b.ride){
+      const r = b.ride; r.t = Math.min(1, r.t + DT / r.def.dur);
+      const u = r.t * r.t * (3 - 2 * r.t), q = 1 - u, d = r.def;
+      b.x = q * q * d.p0.x + 2 * q * u * d.p1.x + u * u * d.p2.x;
+      b.y = q * q * d.p0.y + 2 * q * u * d.p1.y + u * u * d.p2.y;
+      r.tx = 2 * q * (d.p1.x - d.p0.x) + 2 * u * (d.p2.x - d.p1.x);
+      r.ty = 2 * q * (d.p1.y - d.p0.y) + 2 * u * (d.p2.y - d.p1.y);
+      if(Math.random() < 0.5) puffs.push({x: b.x, y: b.y + 6, l: 1});
+      if(r.t >= 1){
+        const n = Math.hypot(r.tx, r.ty) || 1;
+        b.vx = r.tx / n * 520; b.vy = r.ty / n * 520; b.ride = null; b.cool = 0.9;
+        st.score += d.pts; st.msg = "⛷️ Saut ! +" + d.pts; hud();
+      }
+      return;
+    }
     b.vy += G * DT;
     const sp = Math.hypot(b.vx, b.vy); if(sp > 1200){ b.vx *= 1200 / sp; b.vy *= 1200 / sp; }
     b.x += b.vx * DT; b.y += b.vy * DT;
@@ -123,7 +144,13 @@
       bounceSeg(b, f.px, f.py, x2, y2, R + 6, 0.35, f.px, f.py, f.w);
     });
     if(b.x < 322 && b.lane && b.y < 215) b.lane = false;
-    if(!b.lane) bounceSeg(b, 322, 218, 350, 218, R, 0.3); // clapet : on ne rentre plus dans le couloir
+    if(b.x > 322 && b.y > 470) b.lane = true;   // retombée dans le couloir : retour au piston
+    if(!b.ride && b.cool <= 0) RAMPS.forEach(d => {
+      if(Math.hypot(b.x - d.p0.x, b.y - d.p0.y) < d.rad + R - 2){ b.ride = {def: d, t: 0, tx: 0, ty: -1}; b.vx = b.vy = 0; st.msg = "⛷️ Rampe !"; }
+    });
+    // anti-blocage : si la bille ne bouge plus hors du piston, coup de pouce
+    if(Math.hypot(b.vx, b.vy) < 25 && !(b.x > 322 && b.y > 470)) st.still += DT; else st.still = 0;
+    if(st.still > 1.2){ st.still = 0; b.vy = -320; b.vx = (b.x < 180 ? 1 : -1) * 140; st.msg = "Coup de pouce !"; }
     // perdu
     if(b.y > H + 30){
       st.balls--; saveBest();
@@ -133,6 +160,20 @@
     }
   }
 
+  // skieur : (tx,ty) = direction ; ride=1 -> accroupi, en mouvement
+  function skier(x, y, tx, ty, col, ride){
+    let ex = 1, ey = 0, dx = 0, dy = 1;
+    if(ride){ const n = Math.hypot(tx, ty) || 1; ex = tx / n; ey = ty / n; if(ex >= 0){ dx = -ey; dy = ex; } else { dx = ey; dy = -ex; } }
+    ctx.save(); ctx.transform(ex, ey, dx, dy, x, y); ctx.scale(1.35, 1.35);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+    const k = ride ? 0.65 : 1;
+    ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(11, 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(ride ? 2 : 0, 5 - 12 * k); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ride ? 4 : 0, 5 - 17 * k, 3.6, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(1, 5 - 9 * k); ctx.lineTo(ride ? -9 : 8, ride ? 3 : 4); ctx.moveTo(1, 5 - 9 * k); ctx.lineTo(ride ? 12 : -8, ride ? 0 : 4); ctx.stroke();
+    ctx.restore();
+  }
   function pine(x, y, r, c, f){
     ctx.fillStyle = c; ctx.globalAlpha = 0.35 + f * 0.6;
     for(let k = 0; k < 3; k++){
@@ -160,6 +201,15 @@
     ctx.beginPath(); ctx.arc(180, 190, 170, Math.PI, 0); ctx.stroke();
     WALLS.forEach(w => { ctx.beginPath(); ctx.moveTo(w[0], w[1]); ctx.lineTo(w[2], w[3]); ctx.stroke(); });
     ctx.shadowBlur = 0;
+    // rampes : piste + skieur qui attend
+    const tm = performance.now() / 1000;
+    RAMPS.forEach(d => {
+      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 7; ctx.setLineDash([2, 9]);
+      ctx.beginPath(); ctx.moveTo(d.p0.x, d.p0.y); ctx.quadraticCurveTo(d.p1.x, d.p1.y, d.p2.x, d.p2.y); ctx.stroke(); ctx.setLineDash([]);
+      const riding = st.ball.ride && st.ball.ride.def === d;
+      if(!riding) skier(d.p0.x, d.p0.y + 3 + Math.sin(tm * 3 + d.p0.x) * 1.5, 1, 0, d.col, 0);
+      ctx.fillStyle = "#fff"; ctx.font = "800 10px Inter,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText(d.pts, d.p0.x, d.p0.y + 24);
+    });
     // portes de slalom
     GATES.forEach((gt, i) => {
       const on = st.gates[i], col = i === 1 ? "#3b82f6" : C.pink;
@@ -180,13 +230,19 @@
         ctx.fillStyle = "#7c3f12"; ctx.beginPath(); ctx.moveTo(p.x - 24, p.y - 2); ctx.lineTo(p.x, p.y - 24); ctx.lineTo(p.x + 24, p.y - 2); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(p.x - 14, p.y - 10); ctx.lineTo(p.x, p.y - 24); ctx.lineTo(p.x + 14, p.y - 10); ctx.closePath(); ctx.fill();
         ctx.globalAlpha = 1;
+      }else if(p.kind === "snowman"){
+        ctx.globalAlpha = 0.55 + f * 0.45; ctx.fillStyle = "#eef6ff";
+        ctx.beginPath(); ctx.arc(p.x, p.y + 4, p.r * 0.8, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(p.x, p.y - 8, p.r * 0.5, 0, 7); ctx.fill();
+        ctx.fillStyle = "#1f2937"; ctx.fillRect(p.x - 6, p.y - 19, 12, 5); ctx.fillRect(p.x - 4, p.y - 25, 8, 7);
+        ctx.fillStyle = "#ff8a3d"; ctx.beginPath(); ctx.moveTo(p.x, p.y - 8); ctx.lineTo(p.x + 7, p.y - 7); ctx.lineTo(p.x, p.y - 6); ctx.fill();
+        ctx.globalAlpha = 1;
       }else{
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r + f * 4, 0, 7); ctx.fillStyle = "#eaf6ff"; ctx.globalAlpha = 0.45 + f * 0.5; ctx.fill(); ctx.globalAlpha = 1;
         ctx.strokeStyle = p.c; ctx.lineWidth = 3; ctx.stroke();
       }
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#fff"; ctx.font = "800 12px Inter,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(p.pts, p.x, p.kind === "pine" ? p.y + 12 : p.kind === "chalet" ? p.y + 9 : p.y);
+      ctx.fillText(p.pts, p.x, p.kind === "pine" ? p.y + 12 : p.kind === "chalet" ? p.y + 9 : p.kind === "snowman" ? p.y + 20 : p.y);
     });
     // skis (flippers)
     FL.forEach(f => {
@@ -199,9 +255,14 @@
     ctx.fillStyle = C.lime; ctx.fillRect(326, 512 + pw * 6, 22, 5);
     // boule de neige
     const b = st.ball;
+    puffs = puffs.filter(p => (p.l -= 0.04) > 0);
+    puffs.forEach(p => { ctx.fillStyle = "rgba(255,255,255," + (p.l * 0.6) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, 2 + (1 - p.l) * 4, 0, 7); ctx.fill(); });
+    if(b.ride){ skier(b.x, b.y, b.ride.tx, b.ride.ty, b.ride.def.col, 1); }
+    else{
     ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 7);
     const bg = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, R); bg.addColorStop(0, "#fff"); bg.addColorStop(1, "#b9d4ee");
     ctx.fillStyle = bg; ctx.fill();
+    }
     if(keys.charge){ ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(354, 300, 4, 200); ctx.fillStyle = C.lime; ctx.fillRect(354, 500 - 200 * st.power, 4, 200 * st.power); }
     dlg.querySelector("[data-msg]").textContent = st.msg;
   }
@@ -269,6 +330,7 @@
     dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); });
   }
 
+  window.__pinball = () => st;
   window.openPinball = function(){
     if(!dlg) build();
     reset(); board(); loadScores(); clearInterval(poll); poll = setInterval(loadScores, 8000);
