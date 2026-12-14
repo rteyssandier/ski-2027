@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -84,7 +84,7 @@
   Photos : annonces Holidu. Votes : clique sur « Qui suis-je ? » en haut, puis 👍 / 👎 sur chaque logement.
 </footer>
 
-<script src="supa.js?v=10"></script>
+<script src="supa.js?v=11"></script>
 <script>
 const REPO = "rteyssandier/ski-2027";
 const Q = "?checkin=2027-03-06&checkout=2027-03-13&adults=6";
@@ -295,11 +295,16 @@ function route(quiet){
 }
 
 // ---------- Checklist ----------
+const SECTION_ORDER = ["🏢 Vacances validées par le travail", "🏠 Logement", "🚆 Train réservé", "🎿 Matériel loué", "🎟️ Forfait de ski"];
 let CL_ROWS = null;
+const fmtDate = iso => iso ? new Date(iso).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}) : "";
 function renderChecklist(quiet){
   const box = document.getElementById("sections");
   if(!CL_ROWS){ box.innerHTML = ""; return; }
-  const tasks = [...new Set(CL_ROWS.map(r => r.task))];
+  const tasks = [...new Set(CL_ROWS.map(r => r.task))].sort((a, b) => {
+    const ia = SECTION_ORDER.indexOf(a), ib = SECTION_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
   const done = CL_ROWS.filter(r => r.done).length, all = CL_ROWS.length;
   const p = all ? Math.round(100 * done / all) : 0;
   document.getElementById("pct").textContent = p + "%";
@@ -307,20 +312,27 @@ function renderChecklist(quiet){
   document.getElementById("summary").textContent = all ? (done === all ? "Tout est prêt ! 🎉" : `${done} sur ${all} validés`) : "Aucune tâche pour l'instant";
   let i = 0;
   box.innerHTML = tasks.map(t => {
-    const items = CL_ROWS.filter(r => r.task === t).sort((a, b) => PEOPLE.indexOf(a.person) - PEOPLE.indexOf(b.person));
+    const items = CL_ROWS.filter(r => r.task === t).sort((a, b) => {
+      const ia = PEOPLE.indexOf(a.person), ib = PEOPLE.indexOf(b.person);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a.position || 0) - (b.position || 0);
+    });
     const dn = items.filter(x => x.done).length;
     return `<div class="section">
-      <h3>${esc(t)} <small>${dn}/${items.length}</small></h3>
-      <div class="people">${items.map(it => `
+      <h3>${esc(t)} <small>${dn}/${items.length}</small>${dn === items.length ? ' <span class="sec-ok">✓ Fait</span>' : ""}</h3>
+      <div class="people">${items.map(it => {
+        const isPerson = PEOPLE.includes(it.person);
+        const by = it.validated_by ? `Validé par ${esc(it.validated_by)}${it.validated_at ? " · " + fmtDate(it.validated_at) : ""}` : "Validé ✨";
+        return `
         <button type="button" class="person${it.done ? " done" : ""}${it.person === ME ? " me" : ""}" style="--i:${i++}" data-task="${esc(it.task)}" data-person="${esc(it.person)}" aria-pressed="${it.done}">
-          <div class="box-ic">${it.done ? "✓" : ""}</div>${avatar(it.person)}
-          <span>${esc(it.person)}${it.person === ME ? " (toi)" : ""}<small>${it.done ? "Validé ✨" : "En attente · clique pour cocher"}</small></span>
-        </button>`).join("")}</div>
+          <div class="box-ic">${it.done ? "✓" : ""}</div>${isPerson ? avatar(it.person) : '<span class="av" style="--c:#cbd5e1">📌</span>'}
+          <span>${esc(it.person)}${it.person === ME ? " (toi)" : ""}<small>${it.done ? by : "En attente · clique pour cocher"}</small></span>
+          ${it.done && it.validated_by ? `<span class="by" title="Validé par ${esc(it.validated_by)}">${avatar(it.validated_by)}</span>` : ""}
+        </button>`; }).join("")}</div>
     </div>`;
   }).join("");
 }
 async function loadChecklist(){
-  try{ CL_ROWS = await sb("checklist?select=task,person,done&order=task"); }
+  try{ CL_ROWS = await sb("checklist?select=*&order=task"); }
   catch(e){ document.getElementById("summary").textContent = "Checklist indisponible pour le moment"; }
   if(!document.getElementById("checklist-view").hidden) renderChecklist(true);
 }
@@ -328,15 +340,19 @@ document.getElementById("cl-refresh").addEventListener("click", loadChecklist);
 document.addEventListener("click", async e => {
   const b = e.target.closest(".person");
   if(!b || !CL_ROWS) return;
+  if(!ME){ askWho(); return; }
   const row = CL_ROWS.find(r => r.task === b.dataset.task && r.person === b.dataset.person);
   if(!row) return;
+  const prev = {done: row.done, validated_by: row.validated_by, validated_at: row.validated_at};
   row.done = !row.done;
+  row.validated_by = row.done ? ME : null;
+  row.validated_at = row.done ? new Date().toISOString() : null;
   if(row.done) burst(e.clientX, e.clientY, "🎉");
   renderChecklist(true);
   try{
-    await sb(`checklist?task=eq.${encodeURIComponent(row.task)}&person=eq.${encodeURIComponent(row.person)}`, {method:"PATCH", prefer:"return=minimal", body:{done:row.done}});
-    toast(row.done ? `${row.person} : validé ✅` : `${row.person} : décoché`);
-  }catch(err){ row.done = !row.done; renderChecklist(true); toast("Oups, ça n'a pas été enregistré. Réessaie !"); }
+    await sb(`checklist?task=eq.${encodeURIComponent(row.task)}&person=eq.${encodeURIComponent(row.person)}`, {method:"PATCH", prefer:"return=minimal", body:{done:row.done, validated_by:row.validated_by, validated_at:row.validated_at}});
+    toast(row.done ? `${row.person} : validé par ${ME} ✅` : `${row.person} : décoché`);
+  }catch(err){ Object.assign(row, prev); renderChecklist(true); toast("Oups, ça n'a pas été enregistré. Réessaie !"); }
 });
 
 // ---------- Galerie ----------

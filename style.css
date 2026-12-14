@@ -270,3 +270,8 @@
   .lightbox[open]{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
   .lightbox img{display:block;max-width:92vw;max-height:88vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
   .lb-close{position:absolute;top:-14px;right:-14px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:#111;font-weight:800;cursor:pointer}
+
+  .person{position:relative}
+  .person .by{margin-left:auto}
+  .person .by .av{width:22px;height:22px;font-size:11px}
+  .sec-ok{font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;color:#13200a;background:var(--lime);padding:3px 9px;border-radius:999px}

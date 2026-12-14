@@ -35,7 +35,7 @@ function mountWhoAmI(){
   dlg.className = "who-dialog";
   dlg.innerHTML = `<form method="dialog">
     <h2>Qui es-tu ? 👀</h2>
-    <p class="small">Ton prénom sert à enregistrer tes votes et à cocher ta checklist. Il est mémorisé sur cet appareil.</p>
+    <p class="small">Choisis ton prénom avant de commencer : il sert à enregistrer tes votes et à signer ce que tu valides dans la checklist. Il est mémorisé sur cet appareil.</p>
     <div class="who-grid">${PEOPLE.map((p, i) => `<button type="button" class="who-pick" data-p="${p}" style="--i:${i}">${avatar(p, "xl")}<span>${p}</span></button>`).join("")}</div>
     <div class="who-foot"><button type="button" class="btn ghost" data-logout>Se déconnecter</button><button class="btn ghost" value="close">Fermer</button></div>
   </form>`;
@@ -48,11 +48,16 @@ function mountWhoAmI(){
   };
   paint(); meListeners.push(paint);
   btn.addEventListener("click", () => dlg.showModal());
+  // Impossible de fermer la fenêtre sans avoir choisi son prénom
+  dlg.addEventListener("cancel", e => { if(!ME) e.preventDefault(); });
+  const syncClose = () => { dlg.querySelector('[value="close"]').hidden = !ME; };
+  syncClose(); meListeners.push(syncClose);
+  if(!ME) setTimeout(() => dlg.showModal(), 500);
   dlg.addEventListener("click", e => {
     const pick = e.target.closest(".who-pick");
     if(pick){ setMe(pick.dataset.p); dlg.close(); toast(`Salut ${ME} ! 👋`); burst(e.clientX, e.clientY, "✨"); return; }
     if(e.target.closest("[data-logout]")){ setMe(null); dlg.close(); toast("Déconnecté"); return; }
-    if(e.target === dlg) dlg.close(); // clic hors de la fenêtre
+    if(e.target === dlg && ME) dlg.close(); // clic hors de la fenêtre
   });
 }
 function askWho(){
