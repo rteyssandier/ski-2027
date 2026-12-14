@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist · Ski 2027</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<nav class="nav"><a href="./">🏠 Logements</a><a href="checklist.html" aria-current="page">📋 Checklist</a></nav>
+<header>
+  <div class="wrap">
+    <h1><span class="g">Checklist</span> <span class="wiggle">✅</span></h1>
+    <p>Tout ce qu'il faut régler avant de partir, pour toute la bande.</p>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="progress-wrap">
+      <div class="ring" id="ring"><b id="pct">…</b></div>
+      <div>
+        <h2 style="margin:0 0 4px" id="summary">Chargement…</h2>
+        <p class="small" style="margin:0 0 12px">La checklist est stockée dans une issue GitHub : elle est partagée par tout le monde.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a class="btn" id="edit" href="https://github.com/rteyssandier/ski-2027/issues/18" target="_blank" rel="noopener">✏️ Cocher / modifier sur GitHub ↗</a>
+          <button class="btn ghost" type="button" onclick="load()">↻ Actualiser</button>
+        </div>
+      </div>
+    </div>
+    <div id="sections"></div>
+  </section>
+</main>
+
+<footer>
+  Pour cocher une case : ouvrez l'issue sur GitHub et cliquez sur la case (droits d'édition sur le dépôt nécessaires), ou laissez un commentaire pour que l'organisateur la coche.
+  Pour ajouter une section, écrivez une ligne « ## Titre » suivie de tâches « - [ ] texte ».
+</footer>
+
+<script>
+const REPO = "rteyssandier/ski-2027", ISSUE = 18;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function parse(body){
+  const sections = []; let cur = null;
+  for(const line of body.replace(/\r/g,"").split("\n")){
+    const h = line.match(/^##\s+(.+)/);
+    const t = line.match(/^\s*[-*]\s+\[([ xX])\]\s+(.+)/);
+    if(h){ cur = {title:h[1].trim(), items:[]}; sections.push(cur); }
+    else if(t){ if(!cur){ cur = {title:"Divers", items:[]}; sections.push(cur); } cur.items.push({done:t[1] !== " ", text:t[2].trim()}); }
+  }
+  return sections.filter(s => s.items.length);
+}
+
+async function load(){
+  const box = document.getElementById("sections");
+  try{
+    const r = await fetch(`https://api.github.com/repos/${REPO}/issues/${ISSUE}`, {headers:{Accept:"application/vnd.github+json"}, cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const sections = parse((await r.json()).body || "");
+    const all = sections.flatMap(s => s.items), done = all.filter(i => i.done).length;
+    const p = all.length ? Math.round(100 * done / all.length) : 0;
+    document.getElementById("pct").textContent = p + "%";
+    requestAnimationFrame(() => document.getElementById("ring").style.setProperty("--p", p));
+    document.getElementById("summary").textContent = all.length
+      ? (done === all.length ? "Tout est prêt ! 🎉" : `${done} sur ${all.length} validés`)
+      : "Aucune tâche pour l'instant";
+    let i = 0;
+    box.innerHTML = sections.map(s => {
+      const d = s.items.filter(x => x.done).length;
+      return `<div class="section">
+        <h3>${esc(s.title)} <small>${d}/${s.items.length}</small></h3>
+        <div class="people">${s.items.map(it => `
+          <div class="person${it.done ? " done" : ""}" style="--i:${i++}">
+            <div class="box-ic">${it.done ? "✓" : ""}</div>
+            <span>${esc(it.text)}<small>${it.done ? "Validé" : "En attente"}</small></span>
+          </div>`).join("")}</div>
+      </div>`;
+    }).join("");
+  }catch(e){
+    document.getElementById("summary").textContent = "Checklist indisponible pour le moment";
+    document.getElementById("pct").textContent = "—";
+    box.innerHTML = `<p class="small">La limite de l'API GitHub est peut-être atteinte. Réessayez dans quelques minutes, ou consultez directement l'issue.</p>`;
+  }
+}
+load();
+</script>
+<script src="snow.js"></script>
+</body>
+</html>
