@@ -2,7 +2,7 @@
    commentaires, météo et compte à rebours. Utilise sb(), ME, PEOPLE, avatar(), toast()… de supa.js
    et DATA, esc, eur, route() de index.html (appelés seulement après le chargement). */
 
-const store = {comments: null, expenses: null, shopping: null, planning: null};
+const store = {comments: null, expenses: null, shopping: null, planning: null, trip: null};
 const failed = {};
 const asked = {};
 const draft = {};
@@ -11,7 +11,8 @@ const TABLE_Q = {
   comments: "comments?select=*&order=created_at",
   expenses: "expenses?select=*&order=created_at.desc",
   shopping: "shopping?select=*&order=created_at",
-  planning: "planning?select=*"
+  planning: "planning?select=*",
+  trip: "trip?select=*"
 };
 const WEEK = Array.from({length: 8}, (_, i) => new Date(Date.UTC(2027, 2, 6 + i)).toISOString().slice(0, 10));
 const dayLabel = iso => new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
@@ -44,7 +45,7 @@ function commentsBox(id){
   const n = store.comments ? store.comments.filter(c => c.listing_id === id).length : 0;
   return `<div class="box cm" data-id="${id}"><h3>💬 Commentaires <small>${n}</small></h3>
     <div class="cm-list">${cmList(id)}</div>
-    <form class="cm-form"><textarea rows="2" maxlength="500" placeholder="Ton avis sur ce logement…">${esc(draft[id] || "")}</textarea><button class="btn" type="submit">Envoyer</button></form></div>`;
+    <form class="cm-form"><textarea rows="2" maxlength="500" aria-label="Ajouter un commentaire" placeholder="Ton avis sur ce logement…">${esc(draft[id] || "")}</textarea><button class="btn" type="submit">Envoyer</button></form></div>`;
 }
 function cmRefresh(id){
   const box = document.querySelector(`.cm[data-id="${id}"]`);
@@ -112,7 +113,7 @@ function viewComparer(el, arg){
     <a class="back" href="#">← Tous les logements</a>
     ${tableHead("⚖️", "Comparateur", "La meilleure valeur de chaque ligne est surlignée.")}
     <div class="cmp-wrap"><table class="cmp">
-      <tr><th></th>${rows.map(d => `<td class="cmp-head"><a href="#${d.id}">${imgOf(d) ? `<img src="${imgOf(d)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<b>${esc(d.name)}</b></a><small>${esc(d.station)}</small></td>`).join("")}</tr>
+      <tr><th><span class="sr">Critère</span></th>${rows.map(d => `<td class="cmp-head"><a href="#${d.id}">${imgOf(d) ? `<img src="${imgOf(d)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<b>${esc(d.name)}</b></a><small>${esc(d.station)}</small></td>`).join("")}</tr>
       ${line("💸 Prix total", d => cell(d, eur(d.price), d.price === bp))}
       ${line("👤 Par personne", d => cell(d, eur(Math.round(d.price / 6)), d.price === bp))}
       ${line("🌙 Par pers. et par nuit", d => cell(d, eur2(d.price / 6 / 7), d.price === bp))}
@@ -222,6 +223,7 @@ const saveEst = () => { try{ localStorage.setItem(EST_KEY, JSON.stringify(est));
 const TRANSPORT = {train: "🚆 Train + bus", car: "🚗 Voiture", plane: "✈️ Avion + navette", coach: "🚌 Car", none: "Aucun"};
 function estListing(){
   if(est.listing !== "auto"){ const d = DATA.find(x => x.id === est.listing); if(d) return d; }
+  const ch = DATA.find(x => x.id === chosenId()); if(ch) return ch;
   const top = [...topIds()][0];
   return DATA.find(d => d.id === top) || DATA.filter(d => d.set === "budget").sort((a, b) => a.price - b.price)[0];
 }
@@ -243,14 +245,14 @@ function estTotals(spent){
   const sp = typeof spent === "number" ? spent : +box.dataset.spent || 0;
   box.dataset.spent = sp;
   box.innerHTML = `<div class="est-bar">${rows.filter(r => r.amt > 0).map(r => `<i style="flex:${r.amt};background:${r.c}" title="${r.label}"></i>`).join("")}</div>
-    <div class="est-lines">${rows.map(r => `<div><span><b style="background:${r.c}"></b>${r.label}</span>${r.edit ? `<label class="est-in"><input type="text" inputmode="decimal" data-est-val="${r.edit}" value="${Math.round(r.amt)}"> €</label>` : `<b>${eur2(r.amt)}</b>`}</div>`).join("")}</div>
+    <div class="est-lines">${rows.map(r => `<div><span><b style="background:${r.c}"></b>${r.label}</span>${r.edit ? `<label class="est-in"><input type="text" inputmode="decimal" aria-label="Montant : ${r.label}" data-est-val="${r.edit}" value="${Math.round(r.amt)}"> €</label>` : `<b>${eur2(r.amt)}</b>`}</div>`).join("")}</div>
     <div class="est-total"><div><small>Estimation par personne</small><b>${eur2(tot)}</b></div><div><small>Pour les 6</small><b>${eur2(tot * 6)}</b></div><div><small>Déjà noté dans les dépenses</small><b>${eur2(sp)}</b></div></div>`;
 }
 function estHTML(spent){
   const d = estListing(), homes = DATA.filter(x => x.set === "budget");
   return `<div class="box est" id="est"><h3>🧮 Estimation du séjour <small>par personne, évolue avec tes choix</small></h3>
     <p class="small lbl">Logement</p>
-    <div class="pills"><button type="button" data-est-home="auto" aria-pressed="${est.listing === "auto"}">⭐ Le favori du vote</button>${homes.map(h => `<button type="button" data-est-home="${h.id}" aria-pressed="${est.listing === h.id}">${esc(h.name.replace(/\s*\(.*\)$/, "").slice(0, 28))}</button>`).join("")}</div>
+    <div class="pills"><button type="button" data-est-home="auto" aria-pressed="${est.listing === "auto"}">⭐ Le logement choisi ou favori</button>${homes.map(h => `<button type="button" data-est-home="${h.id}" aria-pressed="${est.listing === h.id}">${esc(h.name.replace(/\s*\(.*\)$/, "").slice(0, 28))}</button>`).join("")}</div>
     <p class="small">Choisi : <b>${esc(d.name)}</b> (${esc(d.station)}), ${eur(d.price)} pour 7 nuits.</p>
     <p class="small lbl">Transport</p>
     <div class="pills">${Object.entries(TRANSPORT).map(([k, l]) => `<button type="button" data-est-tr="${k}" aria-pressed="${est.transport === k}">${l}</button>`).join("")}</div>
@@ -260,6 +262,7 @@ function estHTML(spent){
       <button type="button" data-est-pass="none" aria-pressed="${est.pass === "none"}">Pas de forfait</button>
       <button type="button" data-est-rental aria-pressed="${est.rental}">🎿 Je loue le matériel</button></div>
     <div id="est-tot" data-spent="${spent || 0}"></div>
+    ${chosenId() ? `<button type="button" class="btn ghost" data-add-home>➕ Ajouter le logement choisi aux dépenses</button>` : ""}
     <p class="small">Logement et forfait viennent des tarifs relevés. Le reste (transport, matériel, courses, extras) sont des valeurs de départ approximatives : modifie les montants directement, ils sont mémorisés sur cet appareil.</p></div>`;
 }
 document.addEventListener("click", e => {
@@ -311,6 +314,7 @@ function viewBudget(el){
   const ex = store.expenses || [], s = settle(ex);
   const chips = ["🏠 Logement", "🚆 Train", "🚌 Bus", "🎟️ Forfaits", "🎿 Matériel", "🛒 Courses", "🍽️ Restau", "🍷 Apéro"];
   el.innerHTML = `<section class="panel">${tableHead("💶", "Budget partagé", "Note qui a payé quoi et pour qui : le site calcule qui doit combien à qui, façon Tricount.")}
+    ${exportBtns("budget")}
     <div class="bud-top">
       <div class="stat"><small>Total dépensé</small><b>${eur2(s.total)}</b></div>
       <div class="stat"><small>Par personne</small><b>${eur2(s.total / PEOPLE.length)}</b></div>
@@ -318,11 +322,11 @@ function viewBudget(el){
     </div>
     ${estHTML(s.total)}
     <div class="grid2">
-      <div class="box"><h3>➕ Ajouter une dépense</h3>
+      <div class="box" id="exp-form"><h3>➕ Ajouter une dépense</h3>
         <form id="bf" autocomplete="off">
           <div class="x-chips">${chips.map(c => `<button type="button" class="x-chip" data-fill="${esc(c)}">${c}</button>`).join("")}</div>
-          <input type="text" id="bf-label" placeholder="Pour quoi ? (ex. Forfaits 6 jours)" maxlength="80" required>
-          <input type="text" id="bf-amount" inputmode="decimal" placeholder="Montant en € (ex. 124,50)" required>
+          <input type="text" id="bf-label" aria-label="Pour quoi" placeholder="Pour quoi ? (ex. Forfaits 6 jours)" maxlength="80" required>
+          <input type="text" id="bf-amount" aria-label="Montant en euros" inputmode="decimal" placeholder="Montant en € (ex. 124,50)" required>
           <p class="small lbl">Payé par</p>
           <div class="pills">${PEOPLE.map(p => `<button type="button" data-payer="${p}" aria-pressed="${bf.payer === p}">${p}</button>`).join("")}</div>
           <p class="small lbl">Partagé entre <button type="button" class="linkish" data-split-all>tout le monde</button></p>
@@ -330,11 +334,13 @@ function viewBudget(el){
           <button class="btn" type="submit">Ajouter la dépense</button>
         </form></div>
       <div class="box"><h3>🤝 Qui doit quoi</h3>
-        ${s.tr.length ? s.tr.map(t => `<div class="tr">${avatar(t[0])}<b>${t[0]}</b> doit <b class="amt">${eur2(t[2])}</b> à ${avatar(t[1])}<b>${t[1]}</b></div>`).join("") : `<p class="small">${ex.length ? "Tout le monde est à jour ✅" : "Aucune dépense pour l'instant."}</p>`}
+        ${couplesUnits().some(u => u.length > 1) ? `<div class="pills" style="margin-bottom:8px"><button type="button" data-bmode="person" aria-pressed="${bmode === "person"}">Par personne</button><button type="button" data-bmode="couple" aria-pressed="${bmode === "couple"}">Par couple</button></div>` : ""}
+        ${bmode === "couple" ? unitTransfers(s) : s.tr.length ? s.tr.map(t => `<div class="tr">${avatar(t[0])}<b>${t[0]}</b> doit <b class="amt">${eur2(t[2])}</b> à ${avatar(t[1])}<b>${t[1]}</b></div>`).join("") : `<p class="small">${ex.length ? "Tout le monde est à jour ✅" : "Aucune dépense pour l'instant."}</p>`}
         <details class="bal"><summary>Détail par personne</summary>
           ${PEOPLE.map(p => `<div class="bal-row">${avatar(p)}<span>${p}</span><small>a payé ${eur2(s.paid[p])} · part ${eur2(s.share[p])}</small><b class="${s.bal[p] >= 0.005 ? "pos" : s.bal[p] <= -0.005 ? "neg" : ""}">${s.bal[p] > 0 ? "+" : ""}${eur2(s.bal[p])}</b></div>`).join("")}
         </details></div>
     </div>
+    ${couplesBox()}
     <h3 style="margin:22px 0 10px">🧾 Dépenses</h3>
     <div class="exp-list">${ex.length ? ex.map(e => { const who = String(e.split).split(",").filter(p => PEOPLE.includes(p));
       return `<div class="exp"><div><b>${esc(e.label)}</b><small>${esc(e.paid_by)} a payé · ${who.length === PEOPLE.length ? "pour tous" : "pour " + esc(who.join(", "))} · ${when(e.created_at)}</small></div><b class="amt">${eur2(+e.amount)}</b>
@@ -383,8 +389,9 @@ function viewCourses(el){
   if(failed.shopping){ el.innerHTML = `<section class="panel">${tableHead("🛒", "Liste de courses", "")}${missing("shopping")}</section>`; return; }
   const items = store.shopping || [], done = items.filter(i => i.done).length;
   el.innerHTML = `<section class="panel">${tableHead("🛒", "Liste de courses", "Une liste pour tout le groupe : ajoute, coche quand c'est dans le caddie.")}
+    ${exportBtns("courses")}
     <form id="sf" class="sf" autocomplete="off">
-      <input type="text" id="sf-item" placeholder="Ajouter un article (ex. Raclette 1 kg)" maxlength="80" required>
+      <input type="text" id="sf-item" aria-label="Article à ajouter" placeholder="Ajouter un article (ex. Raclette 1 kg)" maxlength="80" required>
       <button class="btn" type="submit">Ajouter</button>
     </form>
     <div class="pills" style="margin:10px 0 4px">${CATS.map(c => `<button type="button" data-scat="${c}" aria-pressed="${sf.cat === c}">${c}</button>`).join("")}</div>
@@ -442,7 +449,8 @@ function viewPlanning(el){
   if(failed.planning){ el.innerHTML = `<section class="panel">${tableHead("📅", "Planning de la semaine", "")}${missing("planning")}</section>`; return; }
   const rows = store.planning || [], get = (d, s) => rows.find(r => r.day === d && r.slot === s);
   el.innerHTML = `<section class="panel">${tableHead("📅", "Planning de la semaine", "Écris ce qui est prévu : l'enregistrement se fait quand tu quittes la case ou que tu appuies sur Entrée.")}
-    <div class="plan">${WEEK.map((d, i) => `<div class="day" style="--i:${i}"><h3>${dayLabel(d)}</h3>${HINT[d] ? `<p class="small">${HINT[d]}</p>` : ""}
+    ${exportBtns("planning")}
+    <div class="plan">${WEEK.map((d, i) => `<div class="day" style="--i:${i}"><h3>${dayLabel(d)}</h3>${HINT[d] ? `<p class="small">${HINT[d]}${i === 0 && chosenId() ? " · " + esc(DATA.find(x => x.id === chosenId())?.name || "") : ""}</p>` : ""}
       ${SLOTS.map(s => { const r = get(d, s[0]); return `<label><span>${s[1]}</span><input type="text" data-day="${d}" data-slot="${s[0]}" maxlength="120" placeholder="${s[2]}" value="${r ? esc(r.content) : ""}">${r && r.updated_by ? `<small>${esc(r.updated_by)}</small>` : ""}</label>`; }).join("")}
     </div>`).join("")}</div></section>`;
 }
@@ -468,7 +476,7 @@ const WX = c => c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c
 async function mountWeather(){
   const list = document.getElementById("list-view"); if(!list) return;
   const sec = document.createElement("section"); sec.className = "panel wx"; sec.id = "weather";
-  list.insertBefore(sec, list.firstElementChild);
+  list.insertBefore(sec, (document.getElementById("news-banner") || list.firstElementChild).nextSibling);
   const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const days = Math.round((Date.UTC(2027, 2, 6) - today) / 864e5);
   const cd = days > 0 ? `<b>J-${days}</b><span>avant le départ, samedi 6 mars 2027</span>` : days > -8 ? `<b>🎿</b><span>On y est !</span>` : "";
@@ -485,6 +493,144 @@ async function mountWeather(){
   }catch(e){ sec.querySelector(".wx-body").innerHTML = '<p class="small">Météo indisponible pour le moment.</p>'; }
 }
 
+/* ---------------- Logement choisi (vote final) ---------------- */
+const trip = k => (store.trip || []).find(r => r.key === k);
+const chosenId = () => (trip("chosen") || {}).value || null;
+async function setTrip(key, value){
+  const now = new Date().toISOString(), rows = store.trip = store.trip || [], ex = rows.find(r => r.key === key);
+  const prev = ex ? {...ex} : null;
+  if(ex){ ex.value = value; ex.updated_by = ME; ex.updated_at = now; } else rows.push({key, value, updated_by: ME, updated_at: now});
+  try{ await sb("trip?on_conflict=key", {method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: {key, value, updated_by: ME, updated_at: now}}); }
+  catch(err){ if(prev) Object.assign(ex, prev); else store.trip = rows.filter(r => r.key !== key); throw err; }
+}
+function chosenButton(d){
+  if(failed.trip) return "";
+  const c = chosenId();
+  if(c === d.id){ const by = (trip("chosen") || {}).updated_by; return `<div class="choose done"><b>✅ Logement choisi</b>${by ? ` <small>par ${esc(by)}</small>` : ""}<br><button class="btn ghost" type="button" data-choose="" style="margin-top:8px">Annuler ce choix</button></div>`; }
+  return `<div class="choose"><button class="btn" type="button" data-choose="${d.id}">${c ? "Choisir celui-ci à la place" : "✅ On prend celui-là"}</button></div>`;
+}
+function chosenBanner(){
+  const box = document.getElementById("chosen-banner"); if(!box) return;
+  const d = DATA.find(x => x.id === chosenId());
+  box.innerHTML = d ? `<div class="banner ok"><span class="grow">✅ <b>Logement choisi :</b> ${esc(d.name)} · ${esc(d.station)} · ${eur(d.price)} (${eur(Math.round(d.price / 6))} / pers.)</span><a class="btn" href="#${d.id}">Voir</a></div>` : "";
+}
+async function syncChosenChecklist(done){
+  const task = "🏠 Logement", person = "Logement choisi (vote)", at = new Date().toISOString();
+  const body = {done, validated_by: done ? ME : null, validated_at: done ? at : null};
+  try{
+    await sb(`checklist?task=eq.${encodeURIComponent(task)}&person=eq.${encodeURIComponent(person)}`, {method: "PATCH", prefer: "return=minimal", body});
+    if(typeof CL_ROWS !== "undefined" && CL_ROWS){ const r = CL_ROWS.find(x => x.task === task && x.person === person); if(r) Object.assign(r, body); }
+  }catch(err){ toast("Choix enregistré, mais la checklist n'a pas pu être mise à jour."); }
+}
+document.addEventListener("click", async e => {
+  let b = e.target.closest("[data-choose]");
+  if(b){
+    if(!needMe()) return;
+    if(!b.dataset.sure){ b.dataset.sure = "1"; b.dataset.label = b.textContent; b.textContent = "Confirmer ?"; setTimeout(() => { if(b.isConnected){ delete b.dataset.sure; b.textContent = b.dataset.label; } }, 3000); return; }
+    const id = b.dataset.choose;
+    try{ await setTrip("chosen", id); }catch(err){ toast("Choix non enregistré, la table « trip » existe-t-elle ?"); return; }
+    await syncChosenChecklist(!!id);
+    toast(id ? "Logement choisi ✅ (checklist et budget mis à jour)" : "Choix annulé");
+    route(true); return;
+  }
+  if(e.target.closest("[data-add-home]")){
+    const d = DATA.find(x => x.id === chosenId()); if(!d) return;
+    const l = document.getElementById("bf-label"), a = document.getElementById("bf-amount");
+    if(l && a){ l.value = "Logement : " + d.name; a.value = String(d.price); document.getElementById("exp-form")?.scrollIntoView({behavior: "smooth", block: "center"}); a.focus(); }
+  }
+});
+
+/* ---------------- Couples (budget) ---------------- */
+let bmode = "person", cpPick = null;
+const couplesList = () => { try{ const v = JSON.parse((trip("couples") || {}).value || "[]"); return Array.isArray(v) ? v.filter(p => Array.isArray(p) && p.length === 2 && PEOPLE.includes(p[0]) && PEOPLE.includes(p[1])) : []; }catch(e){ return []; } };
+function couplesUnits(){
+  const cp = couplesList(), used = new Set(cp.flat());
+  return [...cp, ...PEOPLE.filter(p => !used.has(p)).map(p => [p])];
+}
+function unitTransfers(s){
+  const units = couplesUnits().map(u => ({u, v: Math.round(u.reduce((a, p) => a + s.bal[p], 0) * 100) / 100}));
+  const cred = units.filter(x => x.v > 0.004).sort((a, b) => b.v - a.v), debt = units.filter(x => x.v < -0.004).map(x => ({u: x.u, v: -x.v})).sort((a, b) => b.v - a.v);
+  const tr = [];
+  while(cred.length && debt.length){ const a = Math.min(cred[0].v, debt[0].v); tr.push([debt[0].u, cred[0].u, a]); cred[0].v -= a; debt[0].v -= a; if(cred[0].v < 0.005) cred.shift(); if(debt[0].v < 0.005) debt.shift(); }
+  const lab = u => `${u.map(p => avatar(p)).join("")}<b>${u.join(" + ")}</b>`;
+  return tr.length ? tr.map(t => `<div class="tr">${lab(t[0])} doit <b class="amt">${eur2(t[2])}</b> à ${lab(t[1])}</div>`).join("") : '<p class="small">Tout le monde est à jour ✅</p>';
+}
+function couplesBox(){
+  if(failed.trip) return `<div class="box" style="margin-top:14px"><h3>👫 Couples</h3><p class="small">La table « trip » n'existe pas encore : lance le SQL fourni, puis recharge la page.</p></div>`;
+  const cp = couplesList(), used = new Set(cp.flat());
+  return `<div class="box" style="margin-top:14px"><h3>👫 Couples <small class="small">pour régler à trois plutôt qu'à six</small></h3>
+    <div class="couples">${cp.length ? cp.map((c, i) => `<span class="couple-chip">${avatar(c[0])}${avatar(c[1])} ${c[0]} + ${c[1]}<button type="button" class="x-del" data-cp-del="${i}" aria-label="Séparer ${c[0]} et ${c[1]}">✕</button></span>`).join("") : '<span class="small">Aucun couple défini.</span>'}</div>
+    <p class="small">${cpPick ? `Choisis maintenant la moitié de <b>${cpPick}</b>.` : "Clique sur une personne, puis sur sa moitié."}</p>
+    <div class="pills">${PEOPLE.map(p => `<button type="button" data-cp-person="${p}" aria-pressed="${cpPick === p}">${p}${used.has(p) ? " ✓" : ""}</button>`).join("")}</div></div>`;
+}
+document.addEventListener("click", async e => {
+  let b = e.target.closest("[data-bmode]");
+  if(b){ bmode = b.dataset.bmode; route(true); return; }
+  b = e.target.closest("[data-cp-person]");
+  if(b){
+    if(!needMe()) return;
+    const p = b.dataset.cpPerson;
+    if(!cpPick){ cpPick = p; route(true); return; }
+    if(cpPick === p){ cpPick = null; route(true); return; }
+    const next = couplesList().filter(c => !c.includes(p) && !c.includes(cpPick)); next.push([cpPick, p]); cpPick = null;
+    try{ await setTrip("couples", JSON.stringify(next)); }catch(err){ toast("Couple non enregistré."); }
+    route(true); return;
+  }
+  b = e.target.closest("[data-cp-del]");
+  if(b){
+    if(!needMe()) return;
+    const next = couplesList().filter((c, i) => i !== +b.dataset.cpDel);
+    try{ await setTrip("couples", JSON.stringify(next)); }catch(err){ toast("Suppression impossible."); }
+    if(!next.length) bmode = "person";
+    route(true);
+  }
+});
+
+/* ---------------- Export : copier, partager, PDF ---------------- */
+const exportBtns = kind => `<div class="export no-print"><button type="button" class="btn ghost" data-exp="copy" data-kind="${kind}">📋 Copier</button><button type="button" class="btn ghost" data-exp="share" data-kind="${kind}">📤 Partager</button><button type="button" class="btn ghost" data-exp="print">🖨️ PDF / imprimer</button></div>`;
+function exportText(kind){
+  if(kind === "planning"){
+    const rows = store.planning || [];
+    return "📅 Planning du séjour ski, 6 au 13 mars 2027\n\n" + WEEK.map(d => {
+      const l = SLOTS.map(s => { const r = rows.find(x => x.day === d && x.slot === s[0]); return r && r.content ? `  ${s[1]} : ${r.content}` : ""; }).filter(Boolean);
+      return `${dayLabel(d)}${l.length ? "\n" + l.join("\n") : ""}`;
+    }).join("\n\n");
+  }
+  if(kind === "courses"){
+    const items = store.shopping || [];
+    return "🛒 Liste de courses\n\n" + CATS.map(c => { const g = items.filter(i => (i.category || CATS[0]) === c); return g.length ? c + "\n" + g.map(i => `${i.done ? "☑" : "☐"} ${i.item}`).join("\n") : ""; }).filter(Boolean).join("\n\n");
+  }
+  const ex = store.expenses || [], s = settle(ex);
+  const tr = bmode === "couple" ? "" : s.tr.map(t => `${t[0]} doit ${eur2(t[2])} à ${t[1]}`).join("\n");
+  return `💶 Budget du séjour ski\nTotal dépensé : ${eur2(s.total)} (${eur2(s.total / PEOPLE.length)} par personne)\n\n${tr || "Voir le site pour le détail par couple."}\n\nDépenses :\n` + ex.map(x => `- ${x.label} : ${eur2(+x.amount)} (payé par ${x.paid_by})`).join("\n");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-exp]"); if(!b) return;
+  if(b.dataset.exp === "print"){ window.print(); return; }
+  const text = exportText(b.dataset.kind);
+  if(b.dataset.exp === "share" && navigator.share){ try{ await navigator.share({title: "Ski 2027", text}); }catch(err){} return; }
+  try{ await navigator.clipboard.writeText(text); toast("Copié, prêt à coller dans un message ✅"); }
+  catch(err){ const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try{ document.execCommand("copy"); toast("Copié ✅"); }catch(x){ toast("Copie impossible sur cet appareil."); } t.remove(); }
+});
+
+/* ---------------- Nouveautés depuis la dernière visite ---------------- */
+const SEEN_KEY = "ski2027-seen";
+async function mountNews(){
+  const box = document.getElementById("news-banner"); if(!box) return;
+  let since = null; try{ since = localStorage.getItem(SEEN_KEY); }catch(e){}
+  if(!since){ try{ localStorage.setItem(SEEN_KEY, new Date().toISOString()); }catch(e){} return; }
+  const iso = encodeURIComponent(since), q = (t, f, c) => sb(`${t}?select=${f}&${c}=gt.${iso}`).catch(() => []);
+  const [votes, cl, cm, ex, sh, pl] = await Promise.all([q("votes", "voter", "updated_at"), q("checklist", "validated_by", "validated_at"), q("comments", "author", "created_at"), q("expenses", "paid_by", "created_at"), q("shopping", "added_by", "created_at"), q("planning", "updated_by", "updated_at")]);
+  const other = (a, k) => a.filter(r => r[k] !== ME).length;
+  const items = [[other(votes, "voter"), "vote", "votes", "#"], [other(cl, "validated_by"), "case cochée", "cases cochées", "#checklist"], [other(cm, "author"), "commentaire", "commentaires", "#"], [other(ex, "paid_by"), "dépense", "dépenses", "#budget"], [other(sh, "added_by"), "article", "articles", "#courses"], [other(pl, "updated_by"), "ligne de planning", "lignes de planning", "#planning"]].filter(x => x[0] > 0);
+  box.innerHTML = items.length ? `<div class="banner"><span class="grow">🆕 Depuis ta dernière visite : ${items.map(x => `<a href="${x[3]}"><b>${x[0]} ${x[0] > 1 ? x[2] : x[1]}</b></a>`).join(", ")}.</span><button type="button" class="btn ghost" data-news-ok>Marquer comme lu</button></div>` : "";
+}
+document.addEventListener("click", e => {
+  if(!e.target.closest("[data-news-ok]")) return;
+  try{ localStorage.setItem(SEEN_KEY, new Date().toISOString()); }catch(err){}
+  document.getElementById("news-banner").innerHTML = "";
+});
+
 /* ---------------- Branchement ---------------- */
 const EXTRA = {
   views: {carte: viewCarte, comparer: viewComparer, transport: viewTransport, budget: viewBudget, courses: viewCourses, planning: viewPlanning},
@@ -492,8 +638,12 @@ const EXTRA = {
 };
 mountWeather();
 cmpSync();
+loadT("trip").then(() => route(true));
+mountNews();
+meListeners.push(() => mountNews());
 loadT("comments").then(() => { const h = decodeURIComponent(location.hash.slice(1)); if(DATA.some(d => d.id === h)) cmRefresh(h); });
 setInterval(async () => {
+  if(await loadT("trip")) route(true);
   const h = decodeURIComponent(location.hash.slice(1)), base = h.split("/")[0];
   if(EXTRA.needs[base]){ const ch = await Promise.all(EXTRA.needs[base].map(loadT)); if(ch.some(Boolean)) route(true); }
   else if(DATA.some(d => d.id === h)){ if(await loadT("comments") && !typing()) cmRefresh(h); }

@@ -5,14 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ski 2027 · 6 au 13 mars · 6 adultes</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Organisation du séjour au ski, 3 Vallées, 6 au 13 mars 2027 : logements, votes, budget, transport, courses, planning.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
+<a class="skip" href="#main-content">Aller au contenu</a>
 <canvas id="snow" aria-hidden="true"></canvas>
-<nav class="nav"><a href="#" data-nav="list" aria-current="page">🏠 Logements</a><a href="#carte" data-nav="carte">🗺️ Carte</a><a href="#transport" data-nav="transport">🚆 Transport</a><a href="#budget" data-nav="budget">💶 Budget</a><a href="#courses" data-nav="courses">🛒 Courses</a><a href="#planning" data-nav="planning">📅 Planning</a><a href="#checklist" data-nav="checklist">📋 Checklist</a></nav>
+<nav class="nav" aria-label="Navigation principale"><a href="#" data-nav="list" aria-current="page">🏠 Logements</a><a href="#carte" data-nav="carte">🗺️ Carte</a><a href="#transport" data-nav="transport">🚆 Transport</a><a href="#budget" data-nav="budget">💶 Budget</a><a href="#courses" data-nav="courses">🛒 Courses</a><a href="#planning" data-nav="planning">📅 Planning</a><a href="#checklist" data-nav="checklist">📋 Checklist</a></nav>
 <header>
   <div class="wrap">
     <span class="eyebrow"><span class="dot"></span> Dispos vérifiées le 14/12/2026</span>
@@ -27,8 +32,10 @@
   </div>
 </header>
 
-<main>
+<main id="main-content" tabindex="-1">
   <div id="list-view">
+    <div id="chosen-banner"></div>
+    <div id="news-banner"></div>
     <section class="panel">
       <h2>✨ À retenir</h2>
       <div class="tips">
@@ -86,8 +93,8 @@
   Forfaits : tarifs adultes 2026-2027 relevés sur les-3vallees.com et guide-ski.fr, hors promotions ; vérifie avant d'acheter.
 </footer>
 
-<script src="supa.js?v=11"></script>
-<script src="extra.js?v=8"></script>
+<script src="supa.js?v=12"></script>
+<script src="extra.js?v=10"></script>
 <script>
 const REPO = "rteyssandier/ski-2027";
 const Q = "?checkin=2027-03-06&checkout=2027-03-13&adults=6";
@@ -214,6 +221,7 @@ function renderList(){
     <a class="card" href="#${d.id}" style="--i:${i}">
       <div class="thumb">${imgOf(d) ? `<img src="${imgOf(d)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span class="thumb-emo">🏔️</span>
         ${d.priv ? '<span class="thumb-badge">🧖 Spa privé</span>' : ""}
+        ${chosenId() === d.id ? '<span class="thumb-chosen">✅ Choisi</span>' : ""}
         <button type="button" class="cmp-btn" data-cmp="${d.id}" aria-pressed="${COMPARE.includes(d.id)}" title="Comparer" aria-label="Comparer ce logement">⚖️</button></div>
       <div class="top">
         <div><div class="station">${esc(d.station)}${top.has(d.id) ? '<span class="rank">★ Favori</span>' : ""}</div><h3>${esc(d.name)}</h3></div>
@@ -288,6 +296,7 @@ function renderDetail(d){
           <h3>🗳️ Votes du groupe</h3>
           ${votesError ? `<p class="small">Impossible de charger les votes pour le moment.</p>` : ""}
           ${voteButtons(d, true)}
+          ${chosenButton(d)}
           ${v.up + v.down ? `<div class="bar"><i data-w="${Math.round(100 * v.up / (v.up + v.down))}"></i></div>` : `<p class="small">Aucun vote pour l'instant. Sois le premier ! 🎉</p>`}
           <div class="voters">${PEOPLE.map(p => { const x = v.by[p]; return `<span class="voter${x > 0 ? " up" : x < 0 ? " down" : ""}${p === ME ? " me" : ""}">${avatar(p)} ${p} ${x > 0 ? "👍" : x < 0 ? "👎" : "⏳"}</span>`; }).join("")}</div>
           <p class="small">${ME ? `Tu votes en tant que <b>${esc(ME)}</b>. Reclique sur ton vote pour l'annuler.` : "Clique sur « Qui suis-je ? » en haut pour voter."}</p>
@@ -318,7 +327,7 @@ function route(quiet){
   else if(view === "detail"){ renderDetail(d); document.title = d.name + " · Ski 2027";
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".bar i").forEach(b => b.style.width = b.dataset.w + "%"))); }
   else if(view === "checklist"){ renderChecklist(quiet); document.title = "Checklist · Ski 2027"; }
-  else { renderList(); document.title = "Ski 2027 · 6 au 13 mars · 6 adultes"; }
+  else { renderList(); chosenBanner(); document.title = "Ski 2027 · 6 au 13 mars · 6 adultes"; }
 }
 
 // ---------- Checklist ----------
@@ -400,6 +409,7 @@ document.addEventListener("click", e => {
 let lastHash = location.hash;
 window.addEventListener("hashchange", () => {
   route();
+  document.getElementById("main-content").focus({preventScroll: true});
   if(location.hash.length > 1) window.scrollTo(0, 0);
   lastHash = location.hash;
 });
@@ -428,5 +438,6 @@ document.addEventListener("pointermove", e => {
 
 </script>
 <script src="snow.js?v=10"></script>
+<script>if("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>

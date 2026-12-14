@@ -32,9 +32,9 @@ function mountWhoAmI(){
   btn.type = "button"; btn.className = "whoami";
   nav.appendChild(btn);
   const dlg = document.createElement("dialog");
-  dlg.className = "who-dialog";
+  dlg.className = "who-dialog"; dlg.setAttribute("aria-labelledby", "who-title");
   dlg.innerHTML = `<form method="dialog">
-    <h2>Qui es-tu ? 👀</h2>
+    <h2 id="who-title">Qui es-tu ? 👀</h2>
     <p class="small">Choisis ton prénom avant de commencer : il sert à enregistrer tes votes et à signer ce que tu valides dans la checklist. Il est mémorisé sur cet appareil.</p>
     <div class="who-grid">${PEOPLE.map((p, i) => `<button type="button" class="who-pick" data-p="${p}" style="--i:${i}">${avatar(p, "xl")}<span>${p}</span></button>`).join("")}</div>
     <div class="who-foot"><button type="button" class="btn ghost" data-logout>Se déconnecter</button><button class="btn ghost" value="close">Fermer</button></div>
