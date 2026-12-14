@@ -384,3 +384,17 @@
   .egg{border:0;background:transparent;font-size:18px;opacity:.28;cursor:pointer;padding:6px 10px;border-radius:10px;transition:opacity .2s,transform .2s}
   .egg:hover,.egg:focus-visible{opacity:1;transform:rotate(-12deg) scale(1.15)}
   @media print{.egg{display:none}}
+
+  .prop-panel{margin-bottom:18px}
+  .prop-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.prop-head h2{margin:0}.prop-head small{opacity:.6;font-size:.6em}
+  .prop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-top:12px;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+  .prop-main{flex:1;min-width:220px;display:grid;gap:3px}.prop-main p{margin:2px 0;font-size:14px}.prop-main small{color:var(--muted)}.prop .by{display:flex;align-items:center;gap:6px}
+  .prop-act{display:flex;align-items:center;gap:8px}.prop-act .btn{padding:8px 14px}
+  .prop-dialog{max-width:560px}.prop-form{display:grid;gap:12px}.prop-form h2{margin:0}
+  .prop-form label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
+  .prop-form input,.prop-form select,.prop-form textarea{font:inherit;font-weight:400;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:44px}
+  .prop-form select option{background:var(--bg2)}
+  .prop-row{display:grid;grid-template-columns:1.3fr .7fr 1fr;gap:10px}
+  .prop-err{color:var(--red);margin:0}
+  @media (max-width:520px){.prop-row{grid-template-columns:1fr 1fr}.prop-row label:first-child{grid-column:1/-1}}
+  .prop-form input,.prop-form select,.prop-form textarea{box-sizing:border-box;width:100%;min-width:0}.prop-form label,.prop-row{min-width:0}

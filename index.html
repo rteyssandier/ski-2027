@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <a class="skip" href="#main-content">Aller au contenu</a>
@@ -36,6 +36,7 @@
   <div id="list-view">
     <div id="chosen-banner"></div>
     <div id="news-banner"></div>
+    <div id="prop-box"></div>
     <section class="panel">
       <h2>✨ À retenir</h2>
       <div class="tips">
@@ -95,7 +96,7 @@
 </footer>
 
 <script src="supa.js?v=12"></script>
-<script src="extra.js?v=12"></script>
+<script src="extra.js?v=13"></script>
 <script src="pinball.js?v=4" defer></script>
 <script>
 const REPO = "rteyssandier/ski-2027";
@@ -329,7 +330,7 @@ function route(quiet){
   else if(view === "detail"){ renderDetail(d); document.title = d.name + " · Ski 2027";
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".bar i").forEach(b => b.style.width = b.dataset.w + "%"))); }
   else if(view === "checklist"){ renderChecklist(quiet); document.title = "Checklist · Ski 2027"; }
-  else { renderList(); chosenBanner(); document.title = "Ski 2027 · 6 au 13 mars · 6 adultes"; }
+  else { renderList(); chosenBanner(); if(typeof propBox === "function") propBox(); document.title = "Ski 2027 · 6 au 13 mars · 6 adultes"; }
 }
 
 // ---------- Checklist ----------

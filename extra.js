@@ -2,7 +2,7 @@
    commentaires, météo et compte à rebours. Utilise sb(), ME, PEOPLE, avatar(), toast()… de supa.js
    et DATA, esc, eur, route() de index.html (appelés seulement après le chargement). */
 
-const store = {comments: null, expenses: null, shopping: null, planning: null, trip: null};
+const store = {comments: null, expenses: null, shopping: null, planning: null, trip: null, proposals: null};
 const failed = {};
 const asked = {};
 const draft = {};
@@ -12,7 +12,8 @@ const TABLE_Q = {
   expenses: "expenses?select=*&order=created_at.desc",
   shopping: "shopping?select=*&order=created_at",
   planning: "planning?select=*",
-  trip: "trip?select=*"
+  trip: "trip?select=*",
+  proposals: "proposals?select=*&order=created_at.desc"
 };
 const WEEK = Array.from({length: 8}, (_, i) => new Date(Date.UTC(2027, 2, 6 + i)).toISOString().slice(0, 10));
 const dayLabel = iso => new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
@@ -663,3 +664,74 @@ function passBox(d){
     </div>
     <p class="small">Tarif adulte 18-74 ans, haute saison 2026-2027, hors promotions. Vérifie le prix à ta date et les offres sur le site officiel avant d'acheter.</p></div>`;
 }
+
+
+/* ---------------- Proposer un logement ---------------- */
+const STATIONS = ["Val Thorens", "Les Menuires", "Méribel", "Méribel-Mottaret", "Saint-Martin-de-Belleville", "Courchevel", "Orelle", "Autre"];
+function propBox(){
+  const box = document.getElementById("prop-box"); if(!box) return;
+  const rows = store.proposals || [];
+  const list = failed.proposals
+    ? `<p class="small">⚙️ Les propositions sont indisponibles : table « proposals » manquante dans Supabase (SQL à lancer, puis recharge la page).</p>`
+    : rows.map(p => `<div class="prop">
+        <div class="prop-main"><b>${esc(p.name)}</b>
+          <small>${esc(p.station || "")}${p.rooms ? " · " + p.rooms + " ch." : ""}${p.price ? " · " + eur(p.price) + " (" + eur(Math.round(p.price / 6)) + " / pers.)" : ""}</small>
+          ${p.note ? `<p>${esc(p.note)}</p>` : ""}
+          <small class="by">${avatar(p.proposed_by || "?")} ${esc(p.proposed_by || "")} · ${when(p.created_at)}</small></div>
+        <div class="prop-act"><a class="btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Voir l'annonce ↗</a>
+          ${p.proposed_by === ME ? `<button type="button" class="x-del" data-prop-del="${p.id}" title="Supprimer ma proposition" aria-label="Supprimer ma proposition">✕</button>` : ""}</div></div>`).join("");
+  box.innerHTML = `<section class="panel prop-panel"><div class="prop-head"><h2>💡 Propositions du groupe${rows.length ? ` <small>${rows.length}</small>` : ""}</h2><button type="button" class="btn" data-prop-open>＋ Proposer un logement</button></div>
+    ${list || '<p class="small">Tu as repéré un logement ? Propose-le au groupe : il apparaîtra ici pour tout le monde.</p>'}</section>`;
+}
+let propDlg;
+function propDialog(){
+  if(propDlg) return propDlg;
+  propDlg = document.createElement("dialog");
+  propDlg.className = "who-dialog prop-dialog"; propDlg.setAttribute("aria-labelledby", "prop-title");
+  propDlg.innerHTML = `<form method="dialog" class="prop-form" novalidate>
+    <h2 id="prop-title">Proposer un logement 💡</h2>
+    <p class="small">Il sera visible par tout le monde sur la page d'accueil, avec ton prénom.</p>
+    <label>Nom du logement *<input name="name" type="text" maxlength="90" required placeholder="Ex. Chalet les Cimes, 4 chambres"></label>
+    <label>Lien de l'annonce *<input name="url" type="url" inputmode="url" required placeholder="https://…"></label>
+    <div class="prop-row">
+      <label>Station<select name="station">${STATIONS.map(s => `<option>${s}</option>`).join("")}</select></label>
+      <label>Chambres<input name="rooms" type="number" min="1" max="10" inputmode="numeric" placeholder="3"></label>
+      <label>Prix total, 7 nuits (€)<input name="price" type="number" min="0" step="10" inputmode="numeric" placeholder="2500"></label>
+    </div>
+    <label>Pourquoi celui-là ?<textarea name="note" rows="2" maxlength="300" placeholder="Spa, ski aux pieds, super vue…"></textarea></label>
+    <p class="small prop-err" role="alert" hidden></p>
+    <div class="who-foot"><button type="button" class="btn ghost" data-prop-cancel>Annuler</button><button type="submit" class="btn">Proposer</button></div>
+  </form>`;
+  document.body.appendChild(propDlg);
+  const f = propDlg.querySelector("form"), err = propDlg.querySelector(".prop-err");
+  const fail = m => { err.textContent = m; err.hidden = false; };
+  propDlg.querySelector("[data-prop-cancel]").addEventListener("click", () => propDlg.close());
+  propDlg.addEventListener("click", e => { if(e.target === propDlg) propDlg.close(); });
+  f.addEventListener("submit", async e => {
+    e.preventDefault(); err.hidden = true;
+    if(!needMe()){ fail("Choisis d'abord qui tu es (« Qui suis-je ? »)."); return; }
+    const v = Object.fromEntries(new FormData(f)), name = (v.name || "").trim(), url = (v.url || "").trim();
+    if(!name){ fail("Donne un nom au logement."); return; }
+    if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)){ fail("Colle le lien complet de l'annonce (https://…)."); return; }
+    const row = {name, url, station: v.station, rooms: v.rooms ? +v.rooms : null, price: v.price ? Math.round(+v.price) : null, note: (v.note || "").trim() || null, proposed_by: ME};
+    const btn = f.querySelector("[type=submit]"); btn.disabled = true;
+    try{
+      const r = await sb("proposals", {method: "POST", prefer: "return=representation", body: row});
+      store.proposals = [r && r[0] ? r[0] : {...row, id: Date.now(), created_at: new Date().toISOString()}, ...(store.proposals || [])];
+      failed.proposals = false; propBox(); f.reset(); propDlg.close(); toast("Proposition ajoutée ✅"); burst(innerWidth / 2, innerHeight / 2, "💡");
+    }catch(er){ fail("Pas enregistré. La table « proposals » existe-t-elle dans Supabase ?"); }
+    btn.disabled = false;
+  });
+  return propDlg;
+}
+document.addEventListener("click", async e => {
+  if(e.target.closest("[data-prop-open]")){ if(!needMe()) return; const d = propDialog(); d.querySelector(".prop-err").hidden = true; d.showModal(); return; }
+  const del = e.target.closest("[data-prop-del]"); if(!del) return;
+  if(!del.dataset.sure){ del.dataset.sure = 1; del.textContent = "Sûr ?"; setTimeout(() => { if(del.isConnected){ delete del.dataset.sure; del.textContent = "✕"; } }, 3000); return; }
+  const id = del.dataset.propDel, old = store.proposals;
+  store.proposals = old.filter(p => String(p.id) !== String(id)); propBox();
+  try{ await sb(`proposals?id=eq.${id}`, {method: "DELETE"}); }catch(er){ store.proposals = old; propBox(); toast("Suppression impossible."); }
+});
+loadT("proposals").then(propBox);
+meListeners.push(propBox);
+setInterval(async () => { if(document.getElementById("prop-box") && document.getElementById("prop-box").offsetParent && !propDlg?.open && await loadT("proposals")) propBox(); }, 25000);
