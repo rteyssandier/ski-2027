@@ -34,7 +34,7 @@
   .chip{background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:14px;font-size:14px;backdrop-filter:blur(10px);animation:rise .6s both}
   .chip:nth-child(2){animation-delay:.08s}.chip:nth-child(3){animation-delay:.16s}.chip:nth-child(4){animation-delay:.24s}
 
-  main{max-width:1160px;margin:0 auto 60px;padding:0 20px}
+  main{max-width:1500px;margin:0 auto 60px;padding:0 20px}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:24px;margin-bottom:28px;backdrop-filter:blur(16px);animation:rise .7s .1s both}
   h2{margin:0 0 16px;font-size:26px;letter-spacing:-.02em}
 
@@ -398,3 +398,19 @@
   .prop-err{color:var(--red);margin:0}
   @media (max-width:520px){.prop-row{grid-template-columns:1fr 1fr}.prop-row label:first-child{grid-column:1/-1}}
   .prop-form input,.prop-form select,.prop-form textarea{box-sizing:border-box;width:100%;min-width:0}.prop-form label,.prop-row{min-width:0}
+
+  /* page d'accueil : 3 colonnes (propositions | logements | à retenir) */
+  #detail-view,#x-view,#checklist-view{max-width:1160px;margin-inline:auto}
+  #list-view .banner,#chosen-banner:not(:empty),#news-banner:not(:empty){max-width:1160px;margin-inline:auto}
+  .cols{display:grid;grid-template-columns:270px minmax(0,1fr) 270px;gap:20px;align-items:start}
+  .cols>.panel,.cols .prop-panel{margin-bottom:0}
+  .side-l,.side-r{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow:auto;scrollbar-width:thin}
+  .side-r .tips{grid-template-columns:1fr}
+  .side-l .prop-head{flex-direction:column;align-items:stretch}.side-l .prop-head h2{font-size:22px}.side-l .prop{flex-direction:column}.side-l .prop-act{width:100%;justify-content:space-between}
+  @media (max-width:1180px){
+    .cols{grid-template-columns:minmax(0,1fr)}
+    .list-main{order:1}.side-r{order:2}.side-l{order:3}
+    .side-l,.side-r{position:static;max-height:none;overflow:visible}
+    .side-r .tips{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+    .cols{gap:18px}
+  }

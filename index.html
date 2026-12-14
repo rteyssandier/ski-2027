@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <a class="skip" href="#main-content">Aller au contenu</a>
@@ -36,18 +36,9 @@
   <div id="list-view">
     <div id="chosen-banner"></div>
     <div id="news-banner"></div>
-    <div id="prop-box"></div>
-    <section class="panel">
-      <h2>✨ À retenir</h2>
-      <div class="tips">
-        <div class="tip" style="--c:var(--lime)"><span class="emo">💰</span><b>Le moins cher</b><span>Duplex 40 m² ski aux pieds aux Menuires : 301 €/pers. (petit, une salle de bain)</span></div>
-        <div class="tip" style="--c:var(--cyan)"><span class="emo">⛷️</span><b>Skis aux pieds</b><span>Hameau des Marmottes et Les Côtes d'Or 404, aux Menuires</span></div>
-        <div class="tip" style="--c:var(--violet)"><span class="emo">🛁</span><b>Jacuzzi dans le budget</b><span>Val Thorens 2 957 € (100 m des pistes) ou jacuzzi privé à Planvillard 2 147 € (voiture requise)</span></div>
-        <div class="tip bad" style="--c:var(--red)"><span class="emo">🚫</span><b>À éviter sans voiture</b><span>Chalet Siana : à 3,6 km des pistes</span></div>
-      </div>
-    </section>
-
-    <section class="panel">
+    <div class="cols">
+    <div id="prop-box" class="side-l"></div>
+    <section class="panel list-main">
       <div class="controls">
         <div class="tabs" role="group" aria-label="Budget">
           <button type="button" data-set="budget" aria-pressed="true">Dans le budget</button>
@@ -66,6 +57,16 @@
       </div>
       <div class="grid" id="grid"></div>
     </section>
+    <section class="panel side-r">
+      <h2>✨ À retenir</h2>
+      <div class="tips">
+        <div class="tip" style="--c:var(--lime)"><span class="emo">💰</span><b>Le moins cher</b><span>Duplex 40 m² ski aux pieds aux Menuires : 301 €/pers. (petit, une salle de bain)</span></div>
+        <div class="tip" style="--c:var(--cyan)"><span class="emo">⛷️</span><b>Skis aux pieds</b><span>Hameau des Marmottes et Les Côtes d'Or 404, aux Menuires</span></div>
+        <div class="tip" style="--c:var(--violet)"><span class="emo">🛁</span><b>Jacuzzi dans le budget</b><span>Val Thorens 2 957 € (100 m des pistes) ou jacuzzi privé à Planvillard 2 147 € (voiture requise)</span></div>
+        <div class="tip bad" style="--c:var(--red)"><span class="emo">🚫</span><b>À éviter sans voiture</b><span>Chalet Siana : à 3,6 km des pistes</span></div>
+      </div>
+    </section>
+    </div>
   </div>
 
   <div id="detail-view" hidden></div>
