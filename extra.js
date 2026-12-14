@@ -130,7 +130,7 @@ const GEO = {
   "14808217": [45.3265, 6.5330], "50497383": [45.3248, 6.5340], "61608422": [45.2972, 6.5812],
   "56815832": [45.4025, 6.5668], "50543937": [45.4072, 6.5605]
 };
-function leaflet(){
+function loadLeaflet(){
   if(window.L) return Promise.resolve();
   return new Promise((res, rej) => {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(l);
@@ -141,7 +141,7 @@ function viewCarte(el, arg, quiet){
   if(quiet && el.querySelector("#map")) return;
   el.innerHTML = `<section class="panel">${tableHead("🗺️", "Carte des logements", "Positions approximatives (village ou station), pas l'adresse exacte. Active « Pistes » en haut à droite de la carte pour voir les pistes de ski.")}
     <div id="map" class="map"><p class="small" style="padding:20px">Chargement de la carte…</p></div></section>`;
-  leaflet().then(() => {
+  loadLeaflet().then(() => {
     const m = L.map("map", {scrollWheelZoom: false});
     const base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "© OpenStreetMap"}).addTo(m);
     const pistes = L.tileLayer("https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "pistes © OpenSnowMap.org"}).addTo(m);
