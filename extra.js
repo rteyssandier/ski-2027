@@ -195,8 +195,8 @@ function viewTransport(el){
         <li><b>Parking</b> : obligatoire et payant en station (souvent 15 à 20 € par jour, selon les stations), vérifie si le logement a une place.</li>
         <li><b>Samedi</b> : jour de grands départs, la route est très chargée. Partir tôt ou la veille aide beaucoup.</li></ul>
         <div class="box" id="car-calc"><h3>🧮 Estimer le coût par personne</h3>
-          <div class="calc"><label>Voitures<input type="text" id="car-n" inputmode="numeric" value="2"></label>
-          <label>Carburant + péages A/R par voiture (€)<input type="text" id="car-run" inputmode="decimal" value="270"></label>
+          <div class="calc"><label>Voitures (nombre)<input type="text" id="car-n" inputmode="numeric" value="2"></label>
+          <label>Carburant + péages A/R (€)<input type="text" id="car-run" inputmode="decimal" value="270"></label>
           <label>Parking par jour (€)<input type="text" id="car-park" inputmode="decimal" value="17"></label>
           <label>Jours de parking<input type="text" id="car-days" inputmode="numeric" value="7"></label></div>
           <p id="car-out" class="car-out"></p><p class="small">Valeurs de départ approximatives, à ajuster. Ne comprend pas la location d'une voiture.</p></div>

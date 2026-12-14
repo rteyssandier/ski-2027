@@ -339,3 +339,5 @@
   .est-lines span{display:flex;align-items:center;gap:8px}.est-lines span b{width:10px;height:10px;border-radius:50%;display:inline-block}
   .est-in{display:flex;align-items:center;gap:4px;color:var(--muted)}.est-in input{width:86px!important;text-align:right;padding:5px 8px!important;border-radius:8px!important}
   .est-total{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.est-total>div{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.est-total small{color:var(--muted);font-size:12px}.est-total b{font-size:20px}.est-total>div:first-child{border-color:rgba(163,230,53,.5)}.est-total>div:first-child b{color:var(--lime)}
+  .calc{align-items:end}.calc label{justify-content:flex-end;min-height:64px}.calc input{height:44px;box-sizing:border-box}
+  .est-in input{height:auto!important}
