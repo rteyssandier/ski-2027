@@ -211,6 +211,74 @@ function viewTransport(el){
   carCalc();
 }
 
+/* ---------------- Estimation du budget du séjour ---------------- */
+// Valeurs de départ approximatives, modifiables : chacun les ajuste selon son cas (enregistré sur cet appareil).
+const EST_KEY = "ski2027-est";
+const EST_DEFAULT = {listing: "auto", transport: "train", pass: "3v", rental: true,
+  vals: {train: 160, car: 130, plane: 250, coach: 90, rental: 150, food: 175, fun: 100}};
+let est = JSON.parse(JSON.stringify(EST_DEFAULT));
+try{ const o = JSON.parse(localStorage.getItem(EST_KEY) || "null"); if(o) est = {...est, ...o, vals: {...est.vals, ...(o.vals || {})}}; }catch(e){}
+const saveEst = () => { try{ localStorage.setItem(EST_KEY, JSON.stringify(est)); }catch(e){} };
+const TRANSPORT = {train: "🚆 Train + bus", car: "🚗 Voiture", plane: "✈️ Avion + navette", coach: "🚌 Car", none: "Aucun"};
+function estListing(){
+  if(est.listing !== "auto"){ const d = DATA.find(x => x.id === est.listing); if(d) return d; }
+  const top = [...topIds()][0];
+  return DATA.find(d => d.id === top) || DATA.filter(d => d.set === "budget").sort((a, b) => a.price - b.price)[0];
+}
+function estRows(){
+  const d = estListing(), v = est.vals;
+  const pass = est.pass === "none" ? 0 : (est.pass === "vt" && d.station === "Val Thorens") ? PASS_VT : PASS_3V;
+  return [
+    {k: "home", label: "🏠 Logement", amt: d.price / 6, c: "#a3e635"},
+    {k: "pass", label: "🎟️ Forfait", amt: pass, c: "#22d3ee"},
+    {k: "tr", label: "🚆 Transport", amt: est.transport === "none" ? 0 : v[est.transport], c: "#8b5cf6", edit: est.transport === "none" ? null : est.transport},
+    {k: "rental", label: "🎿 Matériel loué", amt: est.rental ? v.rental : 0, c: "#ff4d8d", edit: est.rental ? "rental" : null},
+    {k: "food", label: "🛒 Courses et repas", amt: v.food, c: "#ffd84d", edit: "food"},
+    {k: "fun", label: "🍷 Sorties et extras", amt: v.fun, c: "#ff8a3d", edit: "fun"}
+  ];
+}
+function estTotals(spent){
+  const rows = estRows(), tot = rows.reduce((s, r) => s + r.amt, 0);
+  const box = document.getElementById("est-tot"); if(!box) return;
+  const sp = typeof spent === "number" ? spent : +box.dataset.spent || 0;
+  box.dataset.spent = sp;
+  box.innerHTML = `<div class="est-bar">${rows.filter(r => r.amt > 0).map(r => `<i style="flex:${r.amt};background:${r.c}" title="${r.label}"></i>`).join("")}</div>
+    <div class="est-lines">${rows.map(r => `<div><span><b style="background:${r.c}"></b>${r.label}</span>${r.edit ? `<label class="est-in"><input type="text" inputmode="decimal" data-est-val="${r.edit}" value="${Math.round(r.amt)}"> €</label>` : `<b>${eur2(r.amt)}</b>`}</div>`).join("")}</div>
+    <div class="est-total"><div><small>Estimation par personne</small><b>${eur2(tot)}</b></div><div><small>Pour les 6</small><b>${eur2(tot * 6)}</b></div><div><small>Déjà noté dans les dépenses</small><b>${eur2(sp)}</b></div></div>`;
+}
+function estHTML(spent){
+  const d = estListing(), homes = DATA.filter(x => x.set === "budget");
+  return `<div class="box est" id="est"><h3>🧮 Estimation du séjour <small>par personne, évolue avec tes choix</small></h3>
+    <p class="small lbl">Logement</p>
+    <div class="pills"><button type="button" data-est-home="auto" aria-pressed="${est.listing === "auto"}">⭐ Le favori du vote</button>${homes.map(h => `<button type="button" data-est-home="${h.id}" aria-pressed="${est.listing === h.id}">${esc(h.name.replace(/\s*\(.*\)$/, "").slice(0, 28))}</button>`).join("")}</div>
+    <p class="small">Choisi : <b>${esc(d.name)}</b> (${esc(d.station)}), ${eur(d.price)} pour 7 nuits.</p>
+    <p class="small lbl">Transport</p>
+    <div class="pills">${Object.entries(TRANSPORT).map(([k, l]) => `<button type="button" data-est-tr="${k}" aria-pressed="${est.transport === k}">${l}</button>`).join("")}</div>
+    <p class="small lbl">Forfait de ski</p>
+    <div class="pills"><button type="button" data-est-pass="3v" aria-pressed="${est.pass === "3v"}">3 Vallées · ${eur(PASS_3V)}</button>
+      ${d.station === "Val Thorens" ? `<button type="button" data-est-pass="vt" aria-pressed="${est.pass === "vt"}">Val Thorens–Orelle · ${eur2(PASS_VT)}</button>` : ""}
+      <button type="button" data-est-pass="none" aria-pressed="${est.pass === "none"}">Pas de forfait</button>
+      <button type="button" data-est-rental aria-pressed="${est.rental}">🎿 Je loue le matériel</button></div>
+    <div id="est-tot" data-spent="${spent || 0}"></div>
+    <p class="small">Logement et forfait viennent des tarifs relevés. Le reste (transport, matériel, courses, extras) sont des valeurs de départ approximatives : modifie les montants directement, ils sont mémorisés sur cet appareil.</p></div>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target; let b;
+  const redo = () => { saveEst(); const old = document.getElementById("est"); if(!old) return; const sp = +document.getElementById("est-tot")?.dataset.spent || 0; old.outerHTML = estHTML(sp); estTotals(sp); };
+  if((b = t.closest("[data-est-home]"))){ est.listing = b.dataset.estHome; redo(); }
+  else if((b = t.closest("[data-est-tr]"))){ est.transport = b.dataset.estTr; redo(); }
+  else if((b = t.closest("[data-est-pass]"))){ est.pass = b.dataset.estPass; redo(); }
+  else if(t.closest("[data-est-rental]")){ est.rental = !est.rental; redo(); }
+});
+document.addEventListener("input", e => {
+  const i = e.target.closest("[data-est-val]"); if(!i) return;
+  const n = parseFloat(i.value.replace(",", ".")); est.vals[i.dataset.estVal] = n >= 0 ? n : 0; saveEst();
+  // met à jour seulement les totaux, sans toucher au champ en cours de saisie
+  const rows = estRows(), tot = rows.reduce((s, r) => s + r.amt, 0), box = document.getElementById("est-tot"); if(!box) return;
+  const tv = box.querySelectorAll(".est-total b"); if(tv.length >= 2){ tv[0].textContent = eur2(tot); tv[1].textContent = eur2(tot * 6); }
+  const bar = box.querySelector(".est-bar"); if(bar) bar.innerHTML = rows.filter(r => r.amt > 0).map(r => `<i style="flex:${r.amt};background:${r.c}" title="${r.label}"></i>`).join("");
+});
+
 /* ---------------- Budget ---------------- */
 const bf = {payer: null, split: new Set(PEOPLE)};
 function settle(ex){
@@ -248,6 +316,7 @@ function viewBudget(el){
       <div class="stat"><small>Par personne</small><b>${eur2(s.total / PEOPLE.length)}</b></div>
       <div class="stat"><small>Dépenses</small><b>${ex.length}</b></div>
     </div>
+    ${estHTML(s.total)}
     <div class="grid2">
       <div class="box"><h3>➕ Ajouter une dépense</h3>
         <form id="bf" autocomplete="off">
@@ -271,6 +340,7 @@ function viewBudget(el){
       return `<div class="exp"><div><b>${esc(e.label)}</b><small>${esc(e.paid_by)} a payé · ${who.length === PEOPLE.length ? "pour tous" : "pour " + esc(who.join(", "))} · ${when(e.created_at)}</small></div><b class="amt">${eur2(+e.amount)}</b>
         <button type="button" class="x-del" data-ex-del="${e.id}" title="Supprimer" aria-label="Supprimer">✕</button></div>`; }).join("") : '<p class="small">Rien pour l\'instant.</p>'}</div>
   </section>`;
+  estTotals(s.total);
 }
 document.addEventListener("click", async e => {
   const t = e.target;
