@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -26,10 +26,9 @@
       <div class="ring" id="ring"><b id="pct">…</b></div>
       <div>
         <h2 style="margin:0 0 4px" id="summary">Chargement…</h2>
-        <p class="small" style="margin:0 0 12px">La checklist est stockée dans une issue GitHub : elle est partagée par tout le monde.</p>
+        <p class="small" style="margin:0 0 12px">Clique sur une case pour la cocher : tout le monde voit la même checklist.</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px">
-          <a class="btn" id="edit" href="https://github.com/rteyssandier/ski-2027/issues/18" target="_blank" rel="noopener">✏️ Cocher / modifier sur GitHub ↗</a>
-          <button class="btn ghost" type="button" onclick="load()">↻ Actualiser</button>
+          <button class="btn ghost" type="button" onclick="load(true)">↻ Actualiser</button>
         </div>
       </div>
     </div>
@@ -38,58 +37,71 @@
 </main>
 
 <footer>
-  Pour cocher une case : ouvrez l'issue sur GitHub et cliquez sur la case (droits d'édition sur le dépôt nécessaires), ou laissez un commentaire pour que l'organisateur la coche.
-  Pour ajouter une section, écrivez une ligne « ## Titre » suivie de tâches « - [ ] texte ».
+  La checklist se met à jour toute seule toutes les 30 secondes.
 </footer>
 
+<script src="supa.js?v=7"></script>
 <script>
-const REPO = "rteyssandier/ski-2027", ISSUE = 18;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let ROWS = [];
 
-function parse(body){
-  const sections = []; let cur = null;
-  for(const line of body.replace(/\r/g,"").split("\n")){
-    const h = line.match(/^##\s+(.+)/);
-    const t = line.match(/^\s*[-*]\s+\[([ xX])\]\s+(.+)/);
-    if(h){ cur = {title:h[1].trim(), items:[]}; sections.push(cur); }
-    else if(t){ if(!cur){ cur = {title:"Divers", items:[]}; sections.push(cur); } cur.items.push({done:t[1] !== " ", text:t[2].trim()}); }
-  }
-  return sections.filter(s => s.items.length);
+function render(quiet){
+  document.body.classList.toggle("quiet", !!quiet);
+  const box = document.getElementById("sections");
+  const tasks = [...new Set(ROWS.map(r => r.task))];
+  const done = ROWS.filter(r => r.done).length, all = ROWS.length;
+  const p = all ? Math.round(100 * done / all) : 0;
+  document.getElementById("pct").textContent = p + "%";
+  requestAnimationFrame(() => document.getElementById("ring").style.setProperty("--p", p));
+  document.getElementById("summary").textContent = all ? (done === all ? "Tout est prêt ! 🎉" : `${done} sur ${all} validés`) : "Aucune tâche pour l'instant";
+  let i = 0;
+  box.innerHTML = tasks.map(t => {
+    const items = ROWS.filter(r => r.task === t).sort((a, b) => PEOPLE.indexOf(a.person) - PEOPLE.indexOf(b.person));
+    const d = items.filter(x => x.done).length;
+    return `<div class="section">
+      <h3>${esc(t)} <small>${d}/${items.length}</small></h3>
+      <div class="people">${items.map(it => `
+        <button type="button" class="person${it.done ? " done" : ""}${it.person === ME ? " me" : ""}" style="--i:${i++}" data-task="${esc(it.task)}" data-person="${esc(it.person)}" aria-pressed="${it.done}">
+          <div class="box-ic">${it.done ? "✓" : ""}</div>
+          <span>${esc(it.person)}${it.person === ME ? " (toi)" : ""}<small>${it.done ? "Validé ✨" : "En attente · clique pour cocher"}</small></span>
+        </button>`).join("")}</div>
+    </div>`;
+  }).join("");
 }
 
-async function load(){
-  const box = document.getElementById("sections");
+async function load(quiet){
   try{
-    const r = await fetch(`https://api.github.com/repos/${REPO}/issues/${ISSUE}`, {headers:{Accept:"application/vnd.github+json"}, cache:"no-store"});
-    if(!r.ok) throw new Error(r.status);
-    const sections = parse((await r.json()).body || "");
-    const all = sections.flatMap(s => s.items), done = all.filter(i => i.done).length;
-    const p = all.length ? Math.round(100 * done / all.length) : 0;
-    document.getElementById("pct").textContent = p + "%";
-    requestAnimationFrame(() => document.getElementById("ring").style.setProperty("--p", p));
-    document.getElementById("summary").textContent = all.length
-      ? (done === all.length ? "Tout est prêt ! 🎉" : `${done} sur ${all.length} validés`)
-      : "Aucune tâche pour l'instant";
-    let i = 0;
-    box.innerHTML = sections.map(s => {
-      const d = s.items.filter(x => x.done).length;
-      return `<div class="section">
-        <h3>${esc(s.title)} <small>${d}/${s.items.length}</small></h3>
-        <div class="people">${s.items.map(it => `
-          <div class="person${it.done ? " done" : ""}" style="--i:${i++}">
-            <div class="box-ic">${it.done ? "✓" : ""}</div>
-            <span>${esc(it.text)}<small>${it.done ? "Validé" : "En attente"}</small></span>
-          </div>`).join("")}</div>
-      </div>`;
-    }).join("");
+    ROWS = await sb("checklist?select=task,person,done&order=task");
+    render(quiet);
   }catch(e){
     document.getElementById("summary").textContent = "Checklist indisponible pour le moment";
     document.getElementById("pct").textContent = "—";
-    box.innerHTML = `<p class="small">La limite de l'API GitHub est peut-être atteinte. Réessayez dans quelques minutes, ou consultez directement l'issue.</p>`;
+    document.getElementById("sections").innerHTML = `<p class="small">Impossible de joindre la base de données. Réessaie dans un instant.</p>`;
   }
 }
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest(".person");
+  if(!b) return;
+  const row = ROWS.find(r => r.task === b.dataset.task && r.person === b.dataset.person);
+  if(!row) return;
+  row.done = !row.done;
+  if(row.done) burst(e.clientX, e.clientY, "🎉");
+  render(true);
+  try{
+    await sb(`checklist?task=eq.${encodeURIComponent(row.task)}&person=eq.${encodeURIComponent(row.person)}`, {method:"PATCH", prefer:"return=minimal", body:{done:row.done}});
+    toast(row.done ? `${row.person} : validé ✅` : `${row.person} : décoché`);
+  }catch(err){
+    row.done = !row.done; render(true);
+    toast("Oups, ça n'a pas été enregistré. Réessaie !");
+  }
+});
+
+meListeners.push(() => render(true));
 load();
+setInterval(() => load(true), 30000);
+addEventListener("focus", () => load(true));
 </script>
-<script src="snow.js?v=6"></script>
+<script src="snow.js?v=7"></script>
 </body>
 </html>

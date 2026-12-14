@@ -179,3 +179,37 @@
   .hero.has-img .mtn{display:none}
   .hero .detail-head{z-index:1}
   @keyframes kenburns{to{transform:scale(1.12) translate(-2%,-2%)}}
+
+  /* Votes Supabase */
+  body.quiet .card, body.quiet .kv div, body.quiet #detail-view .panel, body.quiet .person{animation:none}
+  .vbtns{display:inline-flex;gap:6px}
+  .vbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:14px;padding:6px 11px;border-radius:999px;cursor:pointer;transition:transform .2s cubic-bezier(.2,1.8,.4,1),background .2s,border-color .2s}
+  .vbtn:hover{transform:scale(1.1);background:rgba(255,255,255,.12)}
+  .vbtn:active{transform:scale(.9)}
+  .vbtn.up.on{background:rgba(163,230,53,.2);border-color:var(--lime);box-shadow:0 0 0 3px rgba(163,230,53,.15)}
+  .vbtn.down.on{background:rgba(255,107,90,.2);border-color:var(--red);box-shadow:0 0 0 3px rgba(255,107,90,.15)}
+  .vbtn.on{animation:boing .45s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes boing{40%{transform:scale(1.25)}}
+  .vbtns.big{display:flex;margin:6px 0 14px}
+  .vbtns.big .vbtn{flex:1;justify-content:center;font-size:20px;padding:14px;border-radius:16px}
+  .vbtns.big .vbtn b{font-size:24px;font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif}
+  .voters{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+  .voter{font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted)}
+  .voter.up{background:rgba(163,230,53,.15);color:var(--lime)}
+  .voter.down{background:rgba(255,107,90,.15);color:var(--red)}
+  .voter.me{outline:2px solid rgba(255,255,255,.35)}
+  .whoami{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding:0 4px 0 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:14px}
+  .whoami select{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;padding:8px 6px;cursor:pointer}
+  .whoami select option{background:var(--bg2)}
+  .whoami.unset{background:var(--grad);animation:glow 2s ease-in-out infinite}
+  @keyframes glow{50%{box-shadow:0 0 0 6px rgba(255,77,141,.25)}}
+  .whoami.shake{animation:shake .5s}
+  @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;z-index:50;background:rgba(18,26,51,.95);border:1px solid var(--line);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.4);transition:all .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .particle{position:fixed;z-index:60;pointer-events:none;font-size:20px;transform:translate(-50%,-50%);animation:fly .85s cubic-bezier(.2,.8,.3,1) forwards}
+  @keyframes fly{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(.4);opacity:0}}
+  .person{cursor:pointer;user-select:none;font:inherit;color:inherit;text-align:left;width:100%}
+  .person.me{outline:2px solid rgba(255,255,255,.3)}
+  .nav{align-items:center}
+  @media (max-width:520px){.nav a{padding:8px 10px}.whoami{padding-left:8px}}
