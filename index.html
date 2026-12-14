@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
-<nav class="nav"><a href="#" data-nav="list" aria-current="page">🏠 Logements</a><a href="#checklist" data-nav="checklist">📋 Checklist</a></nav>
+<nav class="nav"><a href="#" data-nav="list" aria-current="page">🏠 Logements</a><a href="#carte" data-nav="carte">🗺️ Carte</a><a href="#transport" data-nav="transport">🚆 Transport</a><a href="#budget" data-nav="budget">💶 Budget</a><a href="#courses" data-nav="courses">🛒 Courses</a><a href="#planning" data-nav="planning">📅 Planning</a><a href="#checklist" data-nav="checklist">📋 Checklist</a></nav>
 <header>
   <div class="wrap">
     <span class="eyebrow"><span class="dot"></span> Dispos vérifiées le 14/12/2026</span>
@@ -61,6 +61,7 @@
   </div>
 
   <div id="detail-view" hidden></div>
+  <div id="x-view" hidden></div>
 
   <div id="checklist-view" hidden>
     <section class="panel">
@@ -82,9 +83,11 @@
   Prix totaux pour 7 nuits et 6 adultes, relevés le 14/12/2026 (Holidu, Allchalets). Taxe de séjour et ménage parfois en plus.
   « Spa privé » = équipement réservé au logement ; sinon, spa partagé de la résidence. Les disponibilités changent vite : vérifiez sur l'annonce.
   Photos : annonces Holidu. Votes : clique sur « Qui suis-je ? » en haut, puis 👍 / 👎 sur chaque logement.
+  Forfaits : tarifs adultes 2026-2027 relevés sur les-3vallees.com et guide-ski.fr, hors promotions ; vérifie avant d'acheter.
 </footer>
 
 <script src="supa.js?v=11"></script>
+<script src="extra.js?v=1"></script>
 <script>
 const REPO = "rteyssandier/ski-2027";
 const Q = "?checkin=2027-03-06&checkout=2027-03-13&adults=6";
@@ -199,7 +202,8 @@ function renderList(){
   document.getElementById("grid").innerHTML = rows.length ? rows.map((d, i) => `
     <a class="card" href="#${d.id}" style="--i:${i}">
       <div class="thumb">${imgOf(d) ? `<img src="${imgOf(d)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span class="thumb-emo">🏔️</span>
-        ${d.priv ? '<span class="thumb-badge">🧖 Spa privé</span>' : ""}</div>
+        ${d.priv ? '<span class="thumb-badge">🧖 Spa privé</span>' : ""}
+        <button type="button" class="cmp-btn" data-cmp="${d.id}" aria-pressed="${COMPARE.includes(d.id)}" title="Comparer" aria-label="Comparer ce logement">⚖️</button></div>
       <div class="top">
         <div><div class="station">${esc(d.station)}${top.has(d.id) ? '<span class="rank">★ Favori</span>' : ""}</div><h3>${esc(d.name)}</h3></div>
         <div class="price"><b>${eur(d.price)}</b><span>${eur(Math.round(d.price/6))} / pers.</span></div>
@@ -214,6 +218,7 @@ function renderList(){
         <div><b>${d.cap}</b>Personnes</div>
       </div>
       <div class="dist${d.far ? " far" : ""}">⛷️ ${d.dist ? esc(d.dist) : "Distance aux pistes non indiquée"}</div>
+      <div class="passline">🎟️ Forfait ${PASS_3V} €/pers. · <b>≈ ${eur(Math.round(d.price/6 + PASS_3V))}</b> le séjour / pers.</div>
       ${whoVoted(d)}
       <div class="foot">
         ${voteButtons(d)}
@@ -259,6 +264,7 @@ function renderDetail(d){
           </div>
           <div class="dist${d.far ? " far" : ""}">⛷️ Distance aux pistes : ${d.dist ? esc(d.dist) : "non indiquée sur l'annonce"}</div>
           ${PHOTOS[d.id] ? `<div class="gallery">${PHOTOS[d.id].map((u, i) => `<button type="button" class="gthumb" data-src="https://img.holidu.com/images/${u}/t.jpg" style="--i:${i}"><img src="https://img.holidu.com/images/${u}/t.jpg" alt="Photo ${i + 1}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></button>`).join("")}</div>` : ""}
+          ${passBox(d)}
           ${d.note ? `<div class="box"><h3>📝 Remarques</h3><div>${esc(d.note)}</div></div>` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:10px">
             <a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Voir l'annonce et réserver ↗</a>
@@ -266,6 +272,7 @@ function renderDetail(d){
           </div>
         </div>
 
+        <div class="stack">
         <aside class="box">
           <h3>🗳️ Votes du groupe</h3>
           ${votesError ? `<p class="small">Impossible de charger les votes pour le moment.</p>` : ""}
@@ -274,21 +281,30 @@ function renderDetail(d){
           <div class="voters">${PEOPLE.map(p => { const x = v.by[p]; return `<span class="voter${x > 0 ? " up" : x < 0 ? " down" : ""}${p === ME ? " me" : ""}">${avatar(p)} ${p} ${x > 0 ? "👍" : x < 0 ? "👎" : "⏳"}</span>`; }).join("")}</div>
           <p class="small">${ME ? `Tu votes en tant que <b>${esc(ME)}</b>. Reclique sur ton vote pour l'annuler.` : "Clique sur « Qui suis-je ? » en haut pour voter."}</p>
         </aside>
+        ${commentsBox(d.id)}
+        </div>
       </div>
     </section>`;
 }
 
 function route(quiet){
+  const ae = document.activeElement;
+  if(quiet && ae && ae.matches && ae.matches("main input[type=text], main textarea")) return;
   document.body.classList.toggle("quiet", !!quiet);
   const hash = decodeURIComponent(location.hash.slice(1));
+  const [base, arg] = hash.split("/");
   const d = DATA.find(x => x.id === hash);
-  const view = hash === "checklist" ? "checklist" : d ? "detail" : "list";
+  const xr = EXTRA.views[base];
+  const view = xr ? "x" : hash === "checklist" ? "checklist" : d ? "detail" : "list";
   document.getElementById("list-view").hidden = view !== "list";
   document.getElementById("detail-view").hidden = view !== "detail";
   document.getElementById("checklist-view").hidden = view !== "checklist";
+  document.getElementById("x-view").hidden = view !== "x";
   document.body.classList.toggle("is-detail", view !== "list");
-  document.querySelectorAll("[data-nav]").forEach(a => a.setAttribute("aria-current", (a.dataset.nav === "checklist") === (view === "checklist") ? "page" : "false"));
-  if(view === "detail"){ renderDetail(d); document.title = d.name + " · Ski 2027";
+  const navKey = view === "x" ? (base === "comparer" ? "list" : base) : view === "detail" ? "list" : view;
+  document.querySelectorAll("[data-nav]").forEach(a => a.setAttribute("aria-current", a.dataset.nav === navKey ? "page" : "false"));
+  if(view === "x"){ xr(document.getElementById("x-view"), arg, quiet); document.title = base[0].toUpperCase() + base.slice(1) + " · Ski 2027"; }
+  else if(view === "detail"){ renderDetail(d); document.title = d.name + " · Ski 2027";
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".bar i").forEach(b => b.style.width = b.dataset.w + "%"))); }
   else if(view === "checklist"){ renderChecklist(quiet); document.title = "Checklist · Ski 2027"; }
   else { renderList(); document.title = "Ski 2027 · 6 au 13 mars · 6 adultes"; }
