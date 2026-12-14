@@ -144,7 +144,8 @@
       bounceSeg(b, f.px, f.py, x2, y2, R + 6, 0.35, f.px, f.py, f.w);
     });
     if(b.x < 322 && b.lane && b.y < 215) b.lane = false;
-    if(b.x > 322 && b.y > 470) b.lane = true;   // retombée dans le couloir : retour au piston
+    // clapet à sens unique : une fois sortie, la bille est renvoyée vers la table (jamais dans le couloir)
+    if(!b.lane) bounceSeg(b, 350, 198, 322, 214, R, 0.3);
     if(!b.ride && b.cool <= 0) RAMPS.forEach(d => {
       if(Math.hypot(b.x - d.p0.x, b.y - d.p0.y) < d.rad + R - 2){ b.ride = {def: d, t: 0, tx: 0, ty: -1}; b.vx = b.vy = 0; st.msg = "⛷️ Rampe !"; }
     });
@@ -200,6 +201,7 @@
     ctx.strokeStyle = "#9fdcff"; ctx.lineWidth = 4; ctx.shadowColor = C.cyan; ctx.shadowBlur = 10;
     ctx.beginPath(); ctx.arc(180, 190, 170, Math.PI, 0); ctx.stroke();
     WALLS.forEach(w => { ctx.beginPath(); ctx.moveTo(w[0], w[1]); ctx.lineTo(w[2], w[3]); ctx.stroke(); });
+    ctx.globalAlpha = st.ball.lane ? 0.25 : 1; ctx.beginPath(); ctx.moveTo(350, 198); ctx.lineTo(322, 214); ctx.stroke(); ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
     // rampes : piste + skieur qui attend
     const tm = performance.now() / 1000;
