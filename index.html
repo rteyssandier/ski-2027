@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -325,7 +325,7 @@ function renderChecklist(quiet){
         return `
         <button type="button" class="person${it.done ? " done" : ""}${it.person === ME ? " me" : ""}" style="--i:${i++}" data-task="${esc(it.task)}" data-person="${esc(it.person)}" aria-pressed="${it.done}">
           <div class="box-ic">${it.done ? "✓" : ""}</div>${isPerson ? avatar(it.person) : '<span class="av" style="--c:#cbd5e1">📌</span>'}
-          <span>${esc(it.person)}${it.person === ME ? " (toi)" : ""}<small>${it.done ? by : "En attente · clique pour cocher"}</small></span>
+          <span>${esc(it.person)}${it.person === ME ? " (toi)" : ""}<small>${it.done ? by : "À faire"}</small></span>
           ${it.done && it.validated_by ? `<span class="by" title="Validé par ${esc(it.validated_by)}">${avatar(it.validated_by)}</span>` : ""}
         </button>`; }).join("")}</div>
     </div>`;

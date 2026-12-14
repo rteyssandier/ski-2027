@@ -275,3 +275,16 @@
   .person .by{margin-left:auto}
   .person .by .av{width:22px;height:22px;font-size:11px}
   .sec-ok{font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;color:#13200a;background:var(--lime);padding:3px 9px;border-radius:999px}
+
+  /* checklist compacte */
+  .section{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:20px;padding:16px 16px 18px}
+  .section h3{font-size:18px;margin-bottom:12px}
+  .people{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+  .person{padding:9px 12px;gap:10px;border-radius:14px;min-height:0}
+  .person .box-ic{width:26px;height:26px;border-radius:8px;font-size:15px}
+  .person:hover{transform:none;background:rgba(255,255,255,.06)}
+  .person>span:not(.av):not(.by){display:flex;flex-direction:column;min-width:0;line-height:1.25;font-size:14.5px}
+  .person small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .person .av{width:26px;height:26px;font-size:12px;margin-left:0}
+  .person .by{display:none}
+  @media (max-width:520px){.people{grid-template-columns:1fr}}
