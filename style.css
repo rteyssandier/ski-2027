@@ -161,3 +161,21 @@
   @keyframes tick{from{transform:scale(0) rotate(-45deg)}}
   .person span{font-weight:600}
   .person small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+
+  /* Aperçus photo */
+  .card{padding:0;overflow:hidden}
+  .card > :not(.thumb){margin-left:18px;margin-right:18px}
+  .card > :last-child{margin-bottom:18px}
+  .thumb{position:relative;height:180px;overflow:hidden;background:linear-gradient(135deg,rgba(255,77,141,.35),rgba(139,92,246,.35),rgba(34,211,238,.3));display:grid;place-items:center}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,1,.3,1)}
+  .card:hover .thumb img{transform:scale(1.08)}
+  .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(11,16,32,.85),transparent 55%);pointer-events:none}
+  .thumb-emo{font-size:56px;opacity:.5}
+  .thumb-badge{position:absolute;z-index:1;top:12px;left:12px;background:var(--lime);color:#13200a;font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+  .hero.has-img{min-height:320px;display:flex;align-items:flex-end}
+  .hero.has-img .detail-head{width:100%}
+  .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kenburns 14s ease-in-out infinite alternate}
+  .hero.has-img::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(to top,rgba(11,16,32,.92) 10%,rgba(11,16,32,.25) 70%,transparent)}
+  .hero.has-img .mtn{display:none}
+  .hero .detail-head{z-index:1}
+  @keyframes kenburns{to{transform:scale(1.12) translate(-2%,-2%)}}

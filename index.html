@@ -32,7 +32,7 @@
     <section class="panel">
       <h2>✨ À retenir</h2>
       <div class="tips">
-        <div class="tip" style="--c:var(--lime)"><span class="emo">💰</span><b>Meilleur rapport qualité-prix</b><span>CGH Chalets du Soleil : 364 €/pers., téléski à 50 m</span></div>
+        <div class="tip" style="--c:var(--lime)"><span class="emo">💰</span><b>Meilleur rapport qualité-prix</b><span>CGH Chalets du Soleil (Les Menuires) : 364 €/pers., téléski à 50 m</span></div>
         <div class="tip" style="--c:var(--cyan)"><span class="emo">⛷️</span><b>Les mieux placés</b><span>MMV Le Cœur des Loges (skis aux pieds) et Le Cœur des Loges (30 m)</span></div>
         <div class="tip" style="--c:var(--violet)"><span class="emo">🛁</span><b>Jacuzzi dans le budget</b><span>Appartement 3 ch. à Val Thorens, 2 957 €, à 100 m des pistes</span></div>
         <div class="tip bad" style="--c:var(--red)"><span class="emo">🚫</span><b>À éviter sans voiture</b><span>Chalet Siana : à 3,6 km des pistes</span></div>
@@ -68,33 +68,35 @@
 <footer>
   Prix totaux pour 7 nuits et 6 adultes, relevés le 14/12/2026 (Holidu, Allchalets). Taxe de séjour et ménage parfois en plus.
   « Spa privé » = équipement réservé au logement ; sinon, spa partagé de la résidence. Les disponibilités changent vite : vérifiez sur l'annonce.
-  Les votes se font par réaction 👍 / 👎 sur GitHub (compte GitHub nécessaire).
+  Photos : annonces Holidu. Les votes se font par réaction 👍 / 👎 sur GitHub (compte GitHub nécessaire).
 </footer>
 
 <script>
 const REPO = "rteyssandier/ski-2027";
 const Q = "?checkin=2027-03-06&checkout=2027-03-13&adults=6";
 const H = id => "https://www.holidu.fr/d/" + id + Q;
+const IMG = {"14808216": "20d15cc7-b3e3-4f73-96e8-4529f0c5d154", "20829088": "0077deea-8804-476f-b7eb-c9531cc5d246", "33478519": "3102cfbd-51c5-4003-9e41-7c61433b99e5", "50484761": "2de5b433-561e-4e2f-a282-75a476be5625", "50543937": "b07c3512-1e04-4cca-a6b5-add63ca01674", "56815832": "21e588d6-2a8a-41a6-8b3f-4539e14de93c", "59677893": "808f4cfc-7752-4401-8a3c-1496d3f5395f", "60486601": "ac218aef-4c40-4a8d-9a65-23f6d232d86f", "60619355": "6662559a-3e2c-4247-a991-374d80080054", "61608422": "748ff135-207f-4dc8-b06b-8674d89a8c98", "61608425": "6bc8bd67-fd4d-4e55-9366-9645c9db0895", "64714998": "6b983d61-4a3b-45ac-9504-21b8f6902530", "68677637": "8d5535ba-60d4-412a-a3a2-a5b09d412f3d", "69700588": "59d21055-9a32-4a8b-be23-18db8abd6915", "70127330": "6e78c497-3f2d-4457-9a6d-d80f1a4d7543", "71274147": "ff784ace-956a-48c4-9bf3-2c73f694ae90"};
+const imgOf = d => IMG[d.id] ? `https://img.holidu.com/images/${IMG[d.id]}/t.jpg` : null;
 const DATA = [
   // Dans le budget (≤ 3 000 €)
-  {id:"33478519",issue:1,set:"budget",station:"St-Martin-de-Belleville",name:"CGH Résidence & Spa Les Chalets du Soleil 4*",url:H(33478519),price:2181,spa:"Sauna (spa de la résidence)",priv:false,size:50,rooms:2,cap:6,dist:"Téléski à 50 m",status:"Disponible",note:"Le moins cher de la liste",src:"Holidu"},
-  {id:"68677637",issue:2,set:"budget",station:"St-Martin-de-Belleville",name:"Chalet Siana (chalet entier, 8 pers.)",url:H(68677637),price:2459,spa:"Sauna privé",priv:true,size:100,rooms:3,cap:8,dist:"3,6 km (navette gratuite à ~650 m)",far:true,status:"Disponible",note:"Offre spéciale. Loin des pistes : déconseillé sans voiture",src:"Holidu"},
+  {id:"33478519",issue:1,set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"CGH Résidence & Spa Les Chalets du Soleil 4*",url:H(33478519),price:2181,spa:"Sauna (spa de la résidence)",priv:false,size:50,rooms:2,cap:6,dist:"Téléski à 50 m",status:"Disponible",note:"Le moins cher de la liste",src:"Holidu"},
+  {id:"68677637",issue:2,set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Chalet Siana (chalet entier, 8 pers.)",url:H(68677637),price:2459,spa:"Sauna privé",priv:true,size:100,rooms:3,cap:8,dist:"3,6 km (navette gratuite à ~650 m)",far:true,status:"Disponible",note:"Offre spéciale. Loin des pistes : déconseillé sans voiture",src:"Holidu"},
   {id:"20829088",issue:3,set:"budget",station:"Les Menuires",name:"CGH Résidence & Spa Les Clarines 4*",url:H(20829088),price:2528,spa:"Sauna (spa de la résidence)",priv:false,size:null,rooms:2,cap:6,dist:"100 m",status:"Disponible",note:"",src:"Holidu"},
   {id:"69700588",issue:4,set:"budget",station:"Les Menuires",name:"Résidence Club MMV Le Cœur des Loges",url:H(69700588),price:2642,spa:"Piscine, sauna",priv:false,size:38,rooms:2,cap:6,dist:"Accès direct (skis aux pieds)",status:"Disponible",note:"38 m² : un peu juste pour 6",src:"Holidu"},
   {id:"14808216",issue:5,set:"budget",station:"Les Menuires",name:"Le Cœur des Loges (9,1/10, 149 avis)",url:H(14808216),price:2754,spa:"Piscine, sauna",priv:false,size:54,rooms:2,cap:6,dist:"30 m",status:"Disponible",note:"Offre spéciale, annulation gratuite",src:"Holidu"},
   {id:"71274147",issue:6,set:"budget",station:"Val Thorens",name:"6 pers., 3 ch., 3 SdB, proche pistes (9,5/10)",url:H(71274147),price:2957,spa:"Jacuzzi",priv:false,size:54,rooms:3,cap:6,dist:"100 m",status:"Disponible",note:"Annulation gratuite avant le 2 mars",src:"Holidu"},
-  {id:"70127330",issue:7,set:"budget",station:"St-Martin-de-Belleville",name:"Appartement Ydilia avec sauna",url:H(70127330),price:2965,spa:"Sauna",priv:false,size:95,rooms:2,cap:6,dist:"Télésiège à 400 m",status:"Disponible",note:"Grand (95 m²)",src:"Holidu"},
+  {id:"70127330",issue:7,set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Appartement Ydilia avec sauna",url:H(70127330),price:2965,spa:"Sauna",priv:false,size:95,rooms:2,cap:6,dist:"Télésiège à 400 m",status:"Disponible",note:"Grand (95 m²)",src:"Holidu"},
   // Hors budget (> 3 000 €)
   {id:"61608425",issue:8,set:"over",station:"Val Thorens",name:"Appartement avec piscine et sauna",url:H(61608425),price:5819,spa:"Piscine, sauna",priv:false,size:44,rooms:2,cap:6,dist:"70 m",status:"Disponible",note:"",src:"Holidu"},
   {id:"61608422",issue:9,set:"over",station:"Val Thorens",name:"Chalet Chamois",url:H(61608422),price:6119,spa:"Piscine, sauna, jacuzzi",priv:true,size:68,rooms:3,cap:6,dist:"20 m",status:"Disponible",note:"",src:"Holidu"},
   {id:"60619355",issue:10,set:"over",station:"Val Thorens",name:"63 m² dernier étage, skis aux pieds, tout inclus (haut de gamme)",url:H(60619355),price:13293,spa:"Jacuzzi",priv:false,size:62,rooms:2,cap:6,dist:"10 m",status:"Disponible",note:"Annulation gratuite avant le 6 janv.",src:"Holidu"},
   {id:"59677893",issue:11,set:"over",station:"Les Menuires",name:"Appartement au pied des pistes",url:H(59677893),price:3063,spa:"Piscine, hammam, jacuzzi",priv:false,size:44,rooms:2,cap:6,dist:"20 m",status:"Disponible",note:"",src:"Holidu"},
-  {id:"64714998",issue:12,set:"over",station:"St-Martin-de-Belleville",name:"Appartement en résidence",url:H(64714998),price:3236,spa:"Piscine, sauna, jacuzzi",priv:false,size:46,rooms:2,cap:6,dist:"60 m",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"50484761",issue:13,set:"over",station:"St-Martin-de-Belleville",name:"Appartement avec piscine et spa (10/10)",url:H(50484761),price:3398,spa:"Piscine, sauna, jacuzzi",priv:false,size:85,rooms:2,cap:6,dist:"60 m",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"60486601",issue:14,set:"over",station:"Méribel Village",name:"3 pièces, résidence 3*",url:H(60486601),price:3757,spa:"Piscine, sauna",priv:false,size:40,rooms:2,cap:6,dist:"",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"56815832",issue:15,set:"over",station:"Méribel Village",name:"Les Fermes de Méribel (7 pers.)",url:H(56815832),price:6367,spa:"Piscine, sauna",priv:false,size:60,rooms:3,cap:7,dist:"",status:"Disponible",note:"",src:"Holidu"},
-  {id:"50543937",issue:16,set:"over",station:"Méribel (Les Allues)",name:"Les Grands Chalets des Pistes (8 pers.)",url:H(50543937),price:7834,spa:"Sauna, jacuzzi",priv:true,size:113,rooms:3,cap:8,dist:"",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"hevana",issue:17,set:"over",station:"Méribel centre",name:"Résidence L'Hévana, appartement 6 pers.",url:"https://www.allchalets.com/holiday-rentals/28220-apartment-in-meribel-france",price:6218,spa:"Piscine, jacuzzi ext., sauna",priv:false,size:null,rooms:2,cap:6,dist:"",status:"À confirmer",note:"Prix 6-13 mars, disponibilité non vérifiée",src:"Allchalets"}
+  {id:"64714998",issue:12,set:"over",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Appartement en résidence",url:H(64714998),price:3236,spa:"Piscine, sauna, jacuzzi",priv:false,size:46,rooms:2,cap:6,dist:"60 m",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
+  {id:"50484761",issue:13,set:"over",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Appartement avec piscine et spa (10/10)",url:H(50484761),price:3398,spa:"Piscine, sauna, jacuzzi",priv:false,size:85,rooms:2,cap:6,dist:"60 m",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
+  {id:"60486601",issue:14,set:"over",station:"Méribel",village:"Méribel Village",name:"3 pièces, résidence 3*",url:H(60486601),price:3757,spa:"Piscine, sauna",priv:false,size:40,rooms:2,cap:6,dist:"",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
+  {id:"56815832",issue:15,set:"over",station:"Méribel",village:"Méribel Village",name:"Les Fermes de Méribel (7 pers.)",url:H(56815832),price:6367,spa:"Piscine, sauna",priv:false,size:60,rooms:3,cap:7,dist:"",status:"Disponible",note:"",src:"Holidu"},
+  {id:"50543937",issue:16,set:"over",station:"Méribel",village:"Les Allues",name:"Les Grands Chalets des Pistes (8 pers.)",url:H(50543937),price:7834,spa:"Sauna, jacuzzi",priv:true,size:113,rooms:3,cap:8,dist:"",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
+  {id:"hevana",issue:17,set:"over",station:"Méribel",village:"Méribel centre",name:"Résidence L'Hévana, appartement 6 pers.",url:"https://www.allchalets.com/holiday-rentals/28220-apartment-in-meribel-france",price:6218,spa:"Piscine, jacuzzi ext., sauna",priv:false,size:null,rooms:2,cap:6,dist:"",status:"À confirmer",note:"Prix 6-13 mars, disponibilité non vérifiée",src:"Allchalets"}
 ];
 
 const eur = n => n.toLocaleString("fr-FR") + " €";
@@ -142,6 +144,8 @@ function renderList(){
   document.getElementById("count").textContent = rows.length + " logement" + (rows.length > 1 ? "s" : "");
   document.getElementById("grid").innerHTML = rows.length ? rows.map((d, i) => `
     <a class="card" href="#${d.id}" style="--i:${i}">
+      <div class="thumb">${imgOf(d) ? `<img src="${imgOf(d)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span class="thumb-emo">🏔️</span>
+        ${d.priv ? '<span class="thumb-badge">🧖 Spa privé</span>' : ""}</div>
       <div class="top">
         <div><div class="station">${esc(d.station)}${top.has(d.id) ? '<span class="rank">★ Favori</span>' : ""}</div><h3>${esc(d.name)}</h3></div>
         <div class="price"><b>${eur(d.price)}</b><span>${eur(Math.round(d.price/6))} / pers.</span></div>
@@ -165,11 +169,12 @@ function renderList(){
 
 function renderDetail(d){
   const v = VOTES[d.issue] || {up:0,down:0,comments:0};
-  const maps = "https://www.google.com/maps/search/" + encodeURIComponent(d.name.replace(/\s*\(.*\)$/,"") + " " + d.station);
+  const maps = "https://www.google.com/maps/search/" + encodeURIComponent(d.name.replace(/\s*\(.*\)$/,"") + " " + (d.village || d.station).replace(/\s*\(.*\)$/,""));
   document.getElementById("detail-view").innerHTML = `
     <section class="panel">
       <a class="back" href="#">← Tous les logements</a>
-      <div class="hero">
+      <div class="hero${imgOf(d) ? " has-img" : ""}">
+      ${imgOf(d) ? `<img class="hero-img" src="${imgOf(d)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-img');this.remove()">` : ""}
       <span class="mtn" aria-hidden="true">🏔️</span>
       <div class="detail-head">
         <div>
@@ -192,8 +197,9 @@ function renderDetail(d){
             <div style="--i:1"><small>🛏️ Chambres</small><b>${d.rooms}</b></div>
             <div style="--i:2"><small>👥 Capacité</small><b>${d.cap} personnes</b></div>
             <div style="--i:3"><small>🧖 Bien-être</small><b>${esc(d.spa)}</b></div>
-            <div style="--i:4"><small>📅 Dates</small><b>6 → 13 mars 2027</b></div>
-            <div style="--i:5"><small>🔗 Source</small><b>${esc(d.src)}</b></div>
+            ${d.village ? `<div style="--i:4"><small>📍 Village</small><b>${esc(d.village)}</b></div>` : ""}
+            <div style="--i:5"><small>📅 Dates</small><b>6 → 13 mars 2027</b></div>
+            <div style="--i:6"><small>🔗 Source</small><b>${esc(d.src)}</b></div>
           </div>
           <div class="dist${d.far ? " far" : ""}">⛷️ Distance aux pistes : ${d.dist ? esc(d.dist) : "non indiquée sur l'annonce"}</div>
           ${d.note ? `<div class="box"><h3>📝 Remarques</h3><div>${esc(d.note)}</div></div>` : ""}
