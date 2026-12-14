@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -40,7 +40,7 @@
   La checklist se met à jour toute seule toutes les 30 secondes.
 </footer>
 
-<script src="supa.js?v=7"></script>
+<script src="supa.js?v=8"></script>
 <script>
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let ROWS = [];
@@ -62,7 +62,7 @@ function render(quiet){
       <h3>${esc(t)} <small>${d}/${items.length}</small></h3>
       <div class="people">${items.map(it => `
         <button type="button" class="person${it.done ? " done" : ""}${it.person === ME ? " me" : ""}" style="--i:${i++}" data-task="${esc(it.task)}" data-person="${esc(it.person)}" aria-pressed="${it.done}">
-          <div class="box-ic">${it.done ? "✓" : ""}</div>
+          <div class="box-ic">${it.done ? "✓" : ""}</div>${avatar(it.person)}
           <span>${esc(it.person)}${it.person === ME ? " (toi)" : ""}<small>${it.done ? "Validé ✨" : "En attente · clique pour cocher"}</small></span>
         </button>`).join("")}</div>
     </div>`;
@@ -102,6 +102,6 @@ load();
 setInterval(() => load(true), 30000);
 addEventListener("focus", () => load(true));
 </script>
-<script src="snow.js?v=7"></script>
+<script src="snow.js?v=8"></script>
 </body>
 </html>

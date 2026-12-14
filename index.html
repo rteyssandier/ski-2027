@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -46,16 +46,14 @@
           <button type="button" data-set="over" aria-pressed="false">Hors budget</button>
           <button type="button" data-set="all" aria-pressed="false">Tout</button>
         </div>
-        <select id="station" aria-label="Station">
-          <option value="">Toutes les stations</option>
-        </select>
-        <select id="sort" aria-label="Trier">
-          <option value="price">Prix croissant</option>
-          <option value="price-desc">Prix décroissant</option>
-          <option value="votes">Les plus votés</option>
-          <option value="size">Surface décroissante</option>
-        </select>
-        <label class="check"><input type="checkbox" id="private"> Spa privé uniquement</label>
+        <div class="pills" id="station" role="group" aria-label="Station"></div>
+        <div class="pills" id="sort" role="group" aria-label="Trier">
+          <button type="button" data-v="price" aria-pressed="true">💸 Prix ↑</button>
+          <button type="button" data-v="price-desc" aria-pressed="false">Prix ↓</button>
+          <button type="button" data-v="votes" aria-pressed="false">🗳️ Votes</button>
+          <button type="button" data-v="size" aria-pressed="false">📐 Surface</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="private"><i></i> Spa privé</label>
         <span class="count" id="count"></span>
       </div>
       <div class="grid" id="grid"></div>
@@ -68,10 +66,10 @@
 <footer>
   Prix totaux pour 7 nuits et 6 adultes, relevés le 14/12/2026 (Holidu, Allchalets). Taxe de séjour et ménage parfois en plus.
   « Spa privé » = équipement réservé au logement ; sinon, spa partagé de la résidence. Les disponibilités changent vite : vérifiez sur l'annonce.
-  Photos : annonces Holidu. Votes : choisis ton prénom en haut, puis 👍 / 👎 sur chaque logement.
+  Photos : annonces Holidu. Votes : clique sur « Qui suis-je ? » en haut, puis 👍 / 👎 sur chaque logement.
 </footer>
 
-<script src="supa.js?v=7"></script>
+<script src="supa.js?v=8"></script>
 <script>
 const REPO = "rteyssandier/ski-2027";
 const Q = "?checkin=2027-03-06&checkout=2027-03-13&adults=6";
@@ -152,17 +150,35 @@ document.addEventListener("click", e => {
   castVote(b.dataset.id, +b.dataset.vote, e);
 });
 
+function whoVoted(d){
+  const v = VOTES[d.id]; if(!v) return "";
+  const up = PEOPLE.filter(p => v.by[p] > 0), down = PEOPLE.filter(p => v.by[p] < 0);
+  if(!up.length && !down.length) return "";
+  const line = (list, e, cls) => list.length ? `<span class="wv ${cls}">${e} ${list.map(p => avatar(p)).join("")}<em>${list.join(", ")}</em></span>` : "";
+  return `<div class="who-voted">${line(up, "👍", "up")}${line(down, "👎", "down")}</div>`;
+}
+
 function topIds(){
   if(!votesLoaded) return new Set();
   const best = Math.max(...DATA.map(score));
   return best > 0 ? new Set(DATA.filter(d => score(d) === best).map(d => d.id)) : new Set();
 }
 
-const sel = document.getElementById("station");
-[...new Set(DATA.map(d => d.station))].sort().forEach(s => sel.add(new Option(s, s)));
+let stationF = "", sortF = "price";
+const stEl = document.getElementById("station");
+stEl.innerHTML = ["", ...new Set(DATA.map(d => d.station))].sort().map(s => `<button type="button" data-v="${s}" aria-pressed="${s === ""}">${s ? "🏔️ " + s : "Toutes"}</button>`).join("");
+function pills(el, set){
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    set(b.dataset.v); renderList();
+  });
+}
+pills(stEl, v => stationF = v);
+pills(document.getElementById("sort"), v => sortF = v);
 
 function renderList(){
-  const st = sel.value, priv = document.getElementById("private").checked, sort = document.getElementById("sort").value;
+  const st = stationF, priv = document.getElementById("private").checked, sort = sortF;
   let rows = DATA.filter(d => (current === "all" || d.set === current) && (!st || d.station === st) && (!priv || d.priv));
   rows.sort((a,b) => sort === "price-desc" ? b.price - a.price
     : sort === "size" ? (b.size||0) - (a.size||0)
@@ -188,6 +204,7 @@ function renderList(){
         <div><b>${d.cap}</b>Personnes</div>
       </div>
       <div class="dist${d.far ? " far" : ""}">⛷️ ${d.dist ? esc(d.dist) : "Distance aux pistes non indiquée"}</div>
+      ${whoVoted(d)}
       <div class="foot">
         ${voteButtons(d)}
         <span class="more">Détails <i>→</i></span>
@@ -242,8 +259,8 @@ function renderDetail(d){
           ${votesError ? `<p class="small">Impossible de charger les votes pour le moment.</p>` : ""}
           ${voteButtons(d, true)}
           ${v.up + v.down ? `<div class="bar"><i data-w="${Math.round(100 * v.up / (v.up + v.down))}"></i></div>` : `<p class="small">Aucun vote pour l'instant. Sois le premier ! 🎉</p>`}
-          <div class="voters">${PEOPLE.map(p => { const x = v.by[p]; return `<span class="voter${x > 0 ? " up" : x < 0 ? " down" : ""}${p === ME ? " me" : ""}">${x > 0 ? "👍" : x < 0 ? "👎" : "⏳"} ${p}</span>`; }).join("")}</div>
-          <p class="small">${ME ? `Tu votes en tant que <b>${esc(ME)}</b>. Reclique sur ton vote pour l'annuler.` : "Choisis ton prénom en haut de la page pour voter."}</p>
+          <div class="voters">${PEOPLE.map(p => { const x = v.by[p]; return `<span class="voter${x > 0 ? " up" : x < 0 ? " down" : ""}${p === ME ? " me" : ""}">${avatar(p)} ${p} ${x > 0 ? "👍" : x < 0 ? "👎" : "⏳"}</span>`; }).join("")}</div>
+          <p class="small">${ME ? `Tu votes en tant que <b>${esc(ME)}</b>. Reclique sur ton vote pour l'annuler.` : "Clique sur « Qui suis-je ? » en haut pour voter."}</p>
         </aside>
       </div>
     </section>`;
@@ -273,7 +290,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
   document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
   renderList();
 }));
-["station","sort","private"].forEach(id => document.getElementById(id).addEventListener("change", renderList));
+document.getElementById("private").addEventListener("change", renderList);
 meListeners.push(() => route(true));
 route();
 loadVotes();
@@ -290,6 +307,6 @@ document.addEventListener("pointermove", e => {
 });
 
 </script>
-<script src="snow.js?v=7"></script>
+<script src="snow.js?v=8"></script>
 </body>
 </html>

@@ -20,25 +20,45 @@ const meListeners = [];
 function setMe(name){
   ME = PEOPLE.includes(name) ? name : null;
   try{ ME ? localStorage.setItem(ME_KEY, ME) : localStorage.removeItem(ME_KEY); }catch(e){}
-  document.querySelectorAll(".whoami select").forEach(s => s.value = ME || "");
-  document.querySelectorAll(".whoami").forEach(w => w.classList.toggle("unset", !ME));
   meListeners.forEach(f => f(ME));
 }
+const COLORS = {Ambre:"#ff4d8d", Valentin:"#8b5cf6", Romane:"#22d3ee", Matthieu:"#a3e635", "Yen-ly":"#ffd84d", Raphael:"#ff8a3d"};
+const avatar = (p, cls = "") => `<span class="av ${cls}" style="--c:${COLORS[p] || "#888"}" title="${p}">${p[0]}</span>`;
+
 function mountWhoAmI(){
   const nav = document.querySelector(".nav");
   if(!nav) return;
-  const w = document.createElement("label");
-  w.className = "whoami" + (ME ? "" : " unset");
-  w.innerHTML = `<span>👤</span><select aria-label="Qui es-tu ?"><option value="">Qui es-tu ?</option>${PEOPLE.map(p => `<option>${p}</option>`).join("")}</select>`;
-  nav.appendChild(w);
-  const s = w.querySelector("select");
-  s.value = ME || "";
-  s.addEventListener("change", () => { setMe(s.value); if(ME) toast(`Salut ${ME} ! 👋`); });
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "whoami";
+  nav.appendChild(btn);
+  const dlg = document.createElement("dialog");
+  dlg.className = "who-dialog";
+  dlg.innerHTML = `<form method="dialog">
+    <h2>Qui es-tu ? 👀</h2>
+    <p class="small">Ton prénom sert à enregistrer tes votes et à cocher ta checklist. Il est mémorisé sur cet appareil.</p>
+    <div class="who-grid">${PEOPLE.map((p, i) => `<button type="button" class="who-pick" data-p="${p}" style="--i:${i}">${avatar(p, "xl")}<span>${p}</span></button>`).join("")}</div>
+    <div class="who-foot"><button type="button" class="btn ghost" data-logout>Se déconnecter</button><button class="btn ghost" value="close">Fermer</button></div>
+  </form>`;
+  document.body.appendChild(dlg);
+  const paint = () => {
+    btn.classList.toggle("unset", !ME);
+    btn.innerHTML = ME ? `${avatar(ME)}<span>${ME}</span>` : `<span>👤 Qui suis-je ?</span>`;
+    dlg.querySelectorAll(".who-pick").forEach(b => b.classList.toggle("on", b.dataset.p === ME));
+    dlg.querySelector("[data-logout]").hidden = !ME;
+  };
+  paint(); meListeners.push(paint);
+  btn.addEventListener("click", () => dlg.showModal());
+  dlg.addEventListener("click", e => {
+    const pick = e.target.closest(".who-pick");
+    if(pick){ setMe(pick.dataset.p); dlg.close(); toast(`Salut ${ME} ! 👋`); burst(e.clientX, e.clientY, "✨"); return; }
+    if(e.target.closest("[data-logout]")){ setMe(null); dlg.close(); toast("Déconnecté"); return; }
+    if(e.target === dlg) dlg.close(); // clic hors de la fenêtre
+  });
 }
 function askWho(){
-  toast("Choisis d'abord ton prénom en haut 👆");
-  const w = document.querySelector(".whoami");
-  if(w){ w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake"); w.querySelector("select").focus(); }
+  toast("Dis-nous d'abord qui tu es 👀");
+  const d = document.querySelector(".who-dialog");
+  if(d && !d.open) d.showModal();
 }
 
 // Petits messages
