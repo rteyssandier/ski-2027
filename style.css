@@ -255,3 +255,18 @@
   .toggle input:checked + i::after{transform:translateX(18px)}
   .toggle input:focus-visible + i{outline:2px solid var(--cyan);outline-offset:2px}
   [hidden]{display:none!important}
+
+  /* Vues sans rechargement */
+  #checklist-view .panel{animation:slideIn .5s cubic-bezier(.2,1,.3,1) both}
+  body.quiet #checklist-view .panel{animation:none}
+  /* Galerie */
+  .gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .gthumb{padding:0;border:0;border-radius:12px;overflow:hidden;aspect-ratio:4/3;cursor:zoom-in;background:rgba(255,255,255,.05);animation:rise .5s both;animation-delay:calc(var(--i)*40ms + .2s)}
+  .gthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s cubic-bezier(.2,1,.3,1)}
+  .gthumb:hover img{transform:scale(1.1)}
+  @media (max-width:520px){.gallery{grid-template-columns:repeat(2,1fr)}}
+  .lightbox{border:0;padding:0;background:transparent;max-width:92vw;max-height:90vh;overflow:visible}
+  .lightbox::backdrop{background:rgba(5,8,18,.85);backdrop-filter:blur(6px)}
+  .lightbox[open]{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+  .lightbox img{display:block;max-width:92vw;max-height:88vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .lb-close{position:absolute;top:-14px;right:-14px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:#111;font-weight:800;cursor:pointer}

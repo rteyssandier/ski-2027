@@ -8,19 +8,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
-<nav class="nav"><a href="./" aria-current="page">🏠 Logements</a><a href="checklist.html">📋 Checklist</a></nav>
+<nav class="nav"><a href="#" data-nav="list" aria-current="page">🏠 Logements</a><a href="#checklist" data-nav="checklist">📋 Checklist</a></nav>
 <header>
   <div class="wrap">
     <span class="eyebrow"><span class="dot"></span> Dispos vérifiées le 14/12/2026</span>
     <h1><a href="#"><span class="g">Ski 2027</span> <span class="wiggle">🎿</span></a></h1>
-    <p>On part à 6 dans les 3 Vallées. Sauna, jacuzzi et pistes à deux pas : votez pour votre chalet préféré !</p>
+    <p>On part à 6 (3 couples) dans les 3 Vallées. Au moins 3 chambres, pistes à deux pas : votez pour votre chalet préféré !</p>
     <div class="chips">
       <span class="chip">📅 6 → 13 mars 2027</span>
-      <span class="chip">👯 6 adultes</span>
+      <span class="chip">👯 6 adultes · 3 chambres min.</span>
       <span class="chip">💸 Max 3 000 € la semaine</span>
       <span class="chip">🚆 Train jusqu'à Moûtiers + bus</span>
     </div>
@@ -32,8 +32,8 @@
     <section class="panel">
       <h2>✨ À retenir</h2>
       <div class="tips">
-        <div class="tip" style="--c:var(--lime)"><span class="emo">💰</span><b>Meilleur rapport qualité-prix</b><span>CGH Chalets du Soleil (Les Menuires) : 364 €/pers., téléski à 50 m</span></div>
-        <div class="tip" style="--c:var(--cyan)"><span class="emo">⛷️</span><b>Les mieux placés</b><span>MMV Le Cœur des Loges (skis aux pieds) et Le Cœur des Loges (30 m)</span></div>
+        <div class="tip" style="--c:var(--lime)"><span class="emo">💰</span><b>Le moins cher</b><span>Appartement 85 m² à St-Martin : 342 €/pers. (mais une chambre en lits superposés)</span></div>
+        <div class="tip" style="--c:var(--cyan)"><span class="emo">⛷️</span><b>Skis aux pieds</b><span>Hameau des Marmottes et Les Côtes d'Or 404, aux Menuires</span></div>
         <div class="tip" style="--c:var(--violet)"><span class="emo">🛁</span><b>Jacuzzi dans le budget</b><span>Appartement 3 ch. à Val Thorens, 2 957 €, à 100 m des pistes</span></div>
         <div class="tip bad" style="--c:var(--red)"><span class="emo">🚫</span><b>À éviter sans voiture</b><span>Chalet Siana : à 3,6 km des pistes</span></div>
       </div>
@@ -61,6 +61,21 @@
   </div>
 
   <div id="detail-view" hidden></div>
+
+  <div id="checklist-view" hidden>
+    <section class="panel">
+      <h2 style="font-size:34px;margin-bottom:18px">📋 Checklist</h2>
+      <div class="progress-wrap">
+        <div class="ring" id="ring"><b id="pct">…</b></div>
+        <div>
+          <h2 style="margin:0 0 4px" id="summary">Chargement…</h2>
+          <p class="small" style="margin:0 0 12px">Clique sur une case pour la cocher : tout le monde voit la même checklist.</p>
+          <button class="btn ghost" type="button" id="cl-refresh">↻ Actualiser</button>
+        </div>
+      </div>
+      <div id="sections"></div>
+    </section>
+  </div>
 </main>
 
 <footer>
@@ -69,35 +84,30 @@
   Photos : annonces Holidu. Votes : clique sur « Qui suis-je ? » en haut, puis 👍 / 👎 sur chaque logement.
 </footer>
 
-<script src="supa.js?v=8"></script>
+<script src="supa.js?v=10"></script>
 <script>
 const REPO = "rteyssandier/ski-2027";
 const Q = "?checkin=2027-03-06&checkout=2027-03-13&adults=6";
 const H = id => "https://www.holidu.fr/d/" + id + Q;
-const IMG = {"14808216": "20d15cc7-b3e3-4f73-96e8-4529f0c5d154", "20829088": "0077deea-8804-476f-b7eb-c9531cc5d246", "33478519": "3102cfbd-51c5-4003-9e41-7c61433b99e5", "50484761": "2de5b433-561e-4e2f-a282-75a476be5625", "50543937": "b07c3512-1e04-4cca-a6b5-add63ca01674", "56815832": "21e588d6-2a8a-41a6-8b3f-4539e14de93c", "59677893": "808f4cfc-7752-4401-8a3c-1496d3f5395f", "60486601": "ac218aef-4c40-4a8d-9a65-23f6d232d86f", "60619355": "6662559a-3e2c-4247-a991-374d80080054", "61608422": "748ff135-207f-4dc8-b06b-8674d89a8c98", "61608425": "6bc8bd67-fd4d-4e55-9366-9645c9db0895", "64714998": "6b983d61-4a3b-45ac-9504-21b8f6902530", "68677637": "8d5535ba-60d4-412a-a3a2-a5b09d412f3d", "69700588": "59d21055-9a32-4a8b-be23-18db8abd6915", "70127330": "6e78c497-3f2d-4457-9a6d-d80f1a4d7543", "71274147": "ff784ace-956a-48c4-9bf3-2c73f694ae90"};
-const imgOf = d => IMG[d.id] ? `https://img.holidu.com/images/${IMG[d.id]}/t.jpg` : null;
+const PHOTOS = {"14808217": ["f61df3b1-60de-4fae-90d8-573929009fcd", "11892cab-f41c-4ad6-9a45-a963ef92725d", "cb511ec0-7f21-4731-bdd1-8e6872be3d75", "b3965c9c-afca-4ca1-84a0-637f8e63eb65", "8cb41f82-15c0-4d83-9af3-8339b1f93f9c", "1dbd241e-9031-4e60-9961-5f673da69182", "fab57580-0cf8-4aa7-8887-39ffada6c390", "a2ce9a93-ceed-4e90-90cb-72a0c8f2b519"], "50482083": ["cff45347-3c70-4b53-8d90-7419b0ab2e92", "3f94df9c-1c44-40d1-8832-b9db2d2995c2", "4f3acc68-1f5a-4599-9489-580853d37ff8", "95dcdec5-ca2e-40d7-88fa-ee3547085fda", "5bcac5fb-9d4c-458b-b6e8-8f0329a1f76d", "41e8e7f9-5eaf-4fd6-9a55-1e65e86c8645", "91824c27-9444-436b-9a07-47ab45a0eba7", "974d13bf-4c56-4e6b-8de6-55d3aca28ef7"], "50495734": ["b21ee06c-adab-4d8d-914e-3f1c39300eea", "252ea53a-832a-42b1-b12e-4e0481eb25bf", "d6a78121-e83d-4b3c-94b8-45df63c0f776", "6a21cf6e-dc54-4e0a-b54c-bf5c4e405278", "caf47bed-9cb9-42c1-92b4-fd4884c5d75e", "063056b2-469f-47bd-ba2f-22eafce37907", "3e5d897f-3f5e-444f-abcb-7b6029bc2a74", "0c63552f-d0c9-4298-95df-80b5e89fb685"], "50495998": ["7ba5181f-b481-4748-abbe-a32eae4594fe", "97dd4e8e-a2e4-42e3-b31f-948221c80664", "056aaba4-d12c-4586-9670-eeb151006d28", "098486eb-3195-4a34-a8f7-baa485b76afe", "eb843dfb-3db1-422e-a54f-48879a7bd120", "cbf3da8d-661e-4626-8a71-d946abac0cb9", "e5ae6768-dded-439f-9a89-c5d89b575252", "56208c2e-63d8-436b-97ee-1ee1aba943f9"], "50497383": ["dba32c36-89f9-48b0-a57d-bff50c260999", "7a7d6576-9fb2-4370-a332-a9846385216a", "ac2a6865-b13a-455b-943c-70436c383002", "528cdb3e-7e08-4b7a-818b-02af07293ef6", "18455abc-69e0-47b8-9596-6543ce326593", "fe6a2f7c-9856-4ee7-b8d8-e7c9a5df359c", "775a5b96-eddf-47c6-ad34-d5ca08363ecd", "2c051bb4-42bd-4a38-9647-bd7064c1ca94"], "50543937": ["b07c3512-1e04-4cca-a6b5-add63ca01674", "b79d76f2-3971-40df-ad7c-83ed23011ffb", "5322e97a-2a6e-4702-befc-b4438038bb73", "cea885aa-0f62-4705-bbb5-0a22ea849684", "db46c103-d74d-4d87-a1e9-b720208ef0fe", "940f6697-1028-47d2-b554-10316d4e4299", "18a5422e-385d-4f14-a04a-ad0263aa93c1", "0c261321-9f46-48c2-b73f-1baf40f7be0d"], "51905418": ["2e01c4a9-e491-44a2-89f2-251b49dce23c", "f4658535-c37e-44ee-8864-3f4e3521e598", "f77f727a-00e5-4464-9a5e-3d6642108686", "98b8e19c-f039-4933-b4f9-5d32d482c4b5", "0cf4aafd-65d8-4f0e-b57e-ffd6b0d0d13d", "144aa178-e47e-4242-906b-a3c84b47bb4d", "5f1d4427-994c-4b10-9018-4101e5af0ef6", "870950ef-bb8a-41a1-884b-0e1eafb5a2e8"], "56815832": ["23d47838-c389-42db-963c-bd593ca69d26", "21e588d6-2a8a-41a6-8b3f-4539e14de93c", "4340b9eb-9fd7-49c5-b0d9-15b804f50d26", "2195728a-ecf7-4ef6-a18c-6b8ba581836b", "50f9b293-fbb2-4428-958a-5a8af4871587", "296a96ae-9cc0-415e-9139-15fe30f68edd", "2ca472d8-b9fb-4487-8687-c0c652ad2c70", "2ee1b691-1208-48f2-863d-9efcf45a68cb"], "61608422": ["b23370e1-751f-4a6d-a6ac-3601d63f3fd1", "748ff135-207f-4dc8-b06b-8674d89a8c98", "a1f0e705-2c1a-4016-80db-d814b3b89985", "c7b89383-d100-4e77-991b-43d8d75b2324", "b2fb4daf-a324-4b1f-ac1f-fec9ca15eda5", "0e921680-b5aa-4543-a3e0-ddbadb2bd994", "f23113b6-b6ba-400f-9f49-68aafb7acc43", "2e917a5e-7814-470c-94a6-1a7d95e0434f"], "68677637": ["382742bc-7d9b-48a2-95a7-fa75fdd7f0b5", "8d5535ba-60d4-412a-a3a2-a5b09d412f3d", "274dfb18-1ddd-4e82-bcc5-14737db5681b", "b268e8cb-ba57-4f0e-a8ca-8d75725043f1", "746c1c9d-9b3d-43ce-8bdc-6742e72a2f55", "5805500d-440b-49eb-9d6e-8e98088db62f", "eefa00a8-4f66-450e-9a2d-1d6d095c9e19", "15f20bed-250d-4536-92e4-866a48c6db73"], "71274147": ["ff784ace-956a-48c4-9bf3-2c73f694ae90", "061e01dc-1667-4ca0-8378-41350739b642", "68308b72-3d07-4588-a5b4-c63a59dc3a08", "a7f6c0ae-7c50-44d2-983a-55b0e00ab5f9", "e69c1140-6480-4613-b849-c4425d81a9ff", "3bca2850-3491-4fcf-b4a9-dd7508581570", "28762d02-e094-4675-b980-0cd8e9c47b70", "39089abf-4faa-4a34-b822-85d378c479c3"]};
+const imgOf = (d, i = 0) => PHOTOS[d.id] && PHOTOS[d.id][i] ? `https://img.holidu.com/images/${PHOTOS[d.id][i]}/t.jpg` : null;
 const DATA = [
-  // Dans le budget (≤ 3 000 €)
-  {id:"33478519",issue:1,set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"CGH Résidence & Spa Les Chalets du Soleil 4*",url:H(33478519),price:2181,spa:"Sauna (spa de la résidence)",priv:false,size:50,rooms:2,cap:6,dist:"Téléski à 50 m",status:"Disponible",note:"Le moins cher de la liste",src:"Holidu"},
-  {id:"68677637",issue:2,set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Chalet Siana (chalet entier, 8 pers.)",url:H(68677637),price:2459,spa:"Sauna privé",priv:true,size:100,rooms:3,cap:8,dist:"3,6 km (navette gratuite à ~650 m)",far:true,status:"Disponible",note:"Offre spéciale. Loin des pistes : déconseillé sans voiture",src:"Holidu"},
-  {id:"20829088",issue:3,set:"budget",station:"Les Menuires",name:"CGH Résidence & Spa Les Clarines 4*",url:H(20829088),price:2528,spa:"Sauna (spa de la résidence)",priv:false,size:null,rooms:2,cap:6,dist:"100 m",status:"Disponible",note:"",src:"Holidu"},
-  {id:"69700588",issue:4,set:"budget",station:"Les Menuires",name:"Résidence Club MMV Le Cœur des Loges",url:H(69700588),price:2642,spa:"Piscine, sauna",priv:false,size:38,rooms:2,cap:6,dist:"Accès direct (skis aux pieds)",status:"Disponible",note:"38 m² : un peu juste pour 6",src:"Holidu"},
-  {id:"14808216",issue:5,set:"budget",station:"Les Menuires",name:"Le Cœur des Loges (9,1/10, 149 avis)",url:H(14808216),price:2754,spa:"Piscine, sauna",priv:false,size:54,rooms:2,cap:6,dist:"30 m",status:"Disponible",note:"Offre spéciale, annulation gratuite",src:"Holidu"},
-  {id:"71274147",issue:6,set:"budget",station:"Val Thorens",name:"6 pers., 3 ch., 3 SdB, proche pistes (9,5/10)",url:H(71274147),price:2957,spa:"Jacuzzi",priv:false,size:54,rooms:3,cap:6,dist:"100 m",status:"Disponible",note:"Annulation gratuite avant le 2 mars",src:"Holidu"},
-  {id:"70127330",issue:7,set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Appartement Ydilia avec sauna",url:H(70127330),price:2965,spa:"Sauna",priv:false,size:95,rooms:2,cap:6,dist:"Télésiège à 400 m",status:"Disponible",note:"Grand (95 m²)",src:"Holidu"},
+  // Dans le budget (≤ 3 000 €), 3 chambres minimum
+  {id:"51905418",set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Appartement 85 m² à St-Martin",url:H(51905418),price:2052,spa:"",priv:false,size:85,rooms:3,baths:2,cap:6,dist:"Près des remontées",status:"Disponible",note:"Chambre 3 en lits superposés : pas idéal pour un couple",src:"Holidu"},
+  {id:"50495734",set:"budget",station:"Les Menuires",village:"Le Bettex (St-Martin-de-Belleville)",name:"Chalet Doron, Le Bettex",url:H(50495734),price:2366,spa:"",priv:false,size:67,rooms:3,baths:2,cap:6,dist:"Télésiège à 300 m (relié aux Menuires)",status:"Disponible",note:"Balcon d'angle sud-ouest, parking gratuit",src:"Holidu"},
+  {id:"50495998",set:"budget",station:"Les Menuires",name:"Les Côtes d'Or 404",url:H(50495998),price:2371,spa:"",priv:false,size:37,rooms:3,baths:2,cap:6,dist:"Au pied des pistes (40 m)",status:"Disponible",note:"Très petit (37 m²) : un des couchages est en mezzanine",src:"Holidu"},
+  {id:"68677637",set:"budget",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Chalet Siana (chalet entier)",url:H(68677637),price:2459,spa:"Sauna privé",priv:true,size:100,rooms:3,baths:null,cap:8,dist:"3,6 km (navette gratuite à ~650 m)",far:true,status:"Disponible",note:"Offre spéciale. Loin des pistes : déconseillé sans voiture",src:"Holidu"},
+  {id:"50482083",set:"budget",station:"Les Menuires",village:"La Croisette",name:"Hameau des Marmottes",url:H(50482083),price:2940,spa:"",priv:false,size:65,rooms:3,baths:null,cap:6,dist:"Accès direct aux pistes (70 m)",status:"Disponible",note:"Commerces de la Croisette accessibles à skis",src:"Holidu"},
+  {id:"71274147",set:"budget",station:"Val Thorens",name:"6 pers., 3 ch., 3 SdB, proche pistes (9,5/10)",url:H(71274147),price:2957,spa:"Jacuzzi",priv:false,size:54,rooms:3,baths:3,cap:6,dist:"100 m",status:"Disponible",note:"Annulation gratuite avant le 2 mars",src:"Holidu"},
   // Hors budget (> 3 000 €)
-  {id:"61608425",issue:8,set:"over",station:"Val Thorens",name:"Appartement avec piscine et sauna",url:H(61608425),price:5819,spa:"Piscine, sauna",priv:false,size:44,rooms:2,cap:6,dist:"70 m",status:"Disponible",note:"",src:"Holidu"},
-  {id:"61608422",issue:9,set:"over",station:"Val Thorens",name:"Chalet Chamois",url:H(61608422),price:6119,spa:"Piscine, sauna, jacuzzi",priv:true,size:68,rooms:3,cap:6,dist:"20 m",status:"Disponible",note:"",src:"Holidu"},
-  {id:"60619355",issue:10,set:"over",station:"Val Thorens",name:"63 m² dernier étage, skis aux pieds, tout inclus (haut de gamme)",url:H(60619355),price:13293,spa:"Jacuzzi",priv:false,size:62,rooms:2,cap:6,dist:"10 m",status:"Disponible",note:"Annulation gratuite avant le 6 janv.",src:"Holidu"},
-  {id:"59677893",issue:11,set:"over",station:"Les Menuires",name:"Appartement au pied des pistes",url:H(59677893),price:3063,spa:"Piscine, hammam, jacuzzi",priv:false,size:44,rooms:2,cap:6,dist:"20 m",status:"Disponible",note:"",src:"Holidu"},
-  {id:"64714998",issue:12,set:"over",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Appartement en résidence",url:H(64714998),price:3236,spa:"Piscine, sauna, jacuzzi",priv:false,size:46,rooms:2,cap:6,dist:"60 m",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"50484761",issue:13,set:"over",station:"Les Menuires",village:"St-Martin-de-Belleville (relié aux Menuires)",name:"Appartement avec piscine et spa (10/10)",url:H(50484761),price:3398,spa:"Piscine, sauna, jacuzzi",priv:false,size:85,rooms:2,cap:6,dist:"60 m",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"60486601",issue:14,set:"over",station:"Méribel",village:"Méribel Village",name:"3 pièces, résidence 3*",url:H(60486601),price:3757,spa:"Piscine, sauna",priv:false,size:40,rooms:2,cap:6,dist:"",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"56815832",issue:15,set:"over",station:"Méribel",village:"Méribel Village",name:"Les Fermes de Méribel (7 pers.)",url:H(56815832),price:6367,spa:"Piscine, sauna",priv:false,size:60,rooms:3,cap:7,dist:"",status:"Disponible",note:"",src:"Holidu"},
-  {id:"50543937",issue:16,set:"over",station:"Méribel",village:"Les Allues",name:"Les Grands Chalets des Pistes (8 pers.)",url:H(50543937),price:7834,spa:"Sauna, jacuzzi",priv:true,size:113,rooms:3,cap:8,dist:"",status:"Disponible",note:"Annulation gratuite",src:"Holidu"},
-  {id:"hevana",issue:17,set:"over",station:"Méribel",village:"Méribel centre",name:"Résidence L'Hévana, appartement 6 pers.",url:"https://www.allchalets.com/holiday-rentals/28220-apartment-in-meribel-france",price:6218,spa:"Piscine, jacuzzi ext., sauna",priv:false,size:null,rooms:2,cap:6,dist:"",status:"À confirmer",note:"Prix 6-13 mars, disponibilité non vérifiée",src:"Allchalets"}
+  {id:"14808217",set:"over",station:"Les Menuires",name:"Le Cœur des Loges, 3 chambres",url:H(14808217),price:3052,spa:"Piscine, spa de la résidence",priv:false,size:77,rooms:3,baths:2,cap:6,dist:"30 m",status:"Disponible",note:"Seulement 52 € au-dessus du budget. Accès prioritaire au spa",src:"Holidu"},
+  {id:"50497383",set:"over",station:"Les Menuires",name:"Les Côtes d'Or, Chalet Courmayeur",url:H(50497383),price:3237,spa:"",priv:false,size:58,rooms:3,baths:2,cap:8,dist:"Au pied des pistes (20 m)",status:"Disponible",note:"Rénové, balcon",src:"Holidu"},
+  {id:"61608422",set:"over",station:"Val Thorens",name:"Chalet Chamois",url:H(61608422),price:6119,spa:"Piscine, sauna, jacuzzi",priv:true,size:68,rooms:3,baths:null,cap:6,dist:"20 m",status:"Disponible",note:"",src:"Holidu"},
+  {id:"56815832",set:"over",station:"Méribel",village:"Méribel Village",name:"Les Fermes de Méribel (7 pers.)",url:H(56815832),price:6367,spa:"Piscine, sauna",priv:false,size:60,rooms:3,baths:null,cap:7,dist:"",status:"Disponible",note:"",src:"Holidu"},
+  {id:"50543937",set:"over",station:"Méribel",village:"Les Allues",name:"Les Grands Chalets des Pistes (8 pers.)",url:H(50543937),price:7834,spa:"Sauna, jacuzzi",priv:true,size:113,rooms:3,baths:null,cap:8,dist:"",status:"Disponible",note:"Annulation gratuite",src:"Holidu"}
 ];
 
+const spaTags = d => d.spa ? d.spa.split(/,\s*/).map(t => `<span class="tag spa">${esc(t)}</span>`).join("") : '<span class="tag">Pas de sauna / jacuzzi</span>';
 const eur = n => n.toLocaleString("fr-FR") + " €";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let current = "budget";
@@ -195,7 +205,7 @@ function renderList(){
         <div class="price"><b>${eur(d.price)}</b><span>${eur(Math.round(d.price/6))} / pers.</span></div>
       </div>
       <div class="tags">
-        ${d.spa.split(/,\s*/).map(t => `<span class="tag spa">${esc(t)}</span>`).join("")}
+        ${spaTags(d)}
         ${d.priv ? '<span class="tag private">Spa privé</span>' : ""}
       </div>
       <div class="facts">
@@ -226,8 +236,8 @@ function renderDetail(d){
           <div class="station">${esc(d.station)}${topIds().has(d.id) ? '<span class="rank">★ Favori</span>' : ""}</div>
           <h2>${esc(d.name)}</h2>
           <div class="tags">
-            ${d.spa.split(/,\s*/).map(t => `<span class="tag spa">${esc(t)}</span>`).join("")}
-            ${d.priv ? '<span class="tag private">Spa privé</span>' : '<span class="tag">Spa partagé / résidence</span>'}
+            ${spaTags(d)}
+            ${d.priv ? '<span class="tag private">Spa privé</span>' : d.spa ? '<span class="tag">Spa partagé / résidence</span>' : ""}
             <span class="status${d.status !== "Disponible" ? " confirm" : ""}">${esc(d.status)}</span>
           </div>
         </div>
@@ -241,12 +251,14 @@ function renderDetail(d){
             <div style="--i:0"><small>📐 Surface</small><b>${d.size ? d.size + " m²" : "Non indiquée"}</b></div>
             <div style="--i:1"><small>🛏️ Chambres</small><b>${d.rooms}</b></div>
             <div style="--i:2"><small>👥 Capacité</small><b>${d.cap} personnes</b></div>
-            <div style="--i:3"><small>🧖 Bien-être</small><b>${esc(d.spa)}</b></div>
+            <div style="--i:3"><small>🛁 Salles de bain</small><b>${d.baths || "Non indiqué"}</b></div>
+            <div style="--i:3"><small>🧖 Bien-être</small><b>${d.spa ? esc(d.spa) : "Aucun"}</b></div>
             ${d.village ? `<div style="--i:4"><small>📍 Village</small><b>${esc(d.village)}</b></div>` : ""}
             <div style="--i:5"><small>📅 Dates</small><b>6 → 13 mars 2027</b></div>
             <div style="--i:6"><small>🔗 Source</small><b>${esc(d.src)}</b></div>
           </div>
           <div class="dist${d.far ? " far" : ""}">⛷️ Distance aux pistes : ${d.dist ? esc(d.dist) : "non indiquée sur l'annonce"}</div>
+          ${PHOTOS[d.id] ? `<div class="gallery">${PHOTOS[d.id].map((u, i) => `<button type="button" class="gthumb" data-src="https://img.holidu.com/images/${u}/t.jpg" style="--i:${i}"><img src="https://img.holidu.com/images/${u}/t.jpg" alt="Photo ${i + 1}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></button>`).join("")}</div>` : ""}
           ${d.note ? `<div class="box"><h3>📝 Remarques</h3><div>${esc(d.note)}</div></div>` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:10px">
             <a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Voir l'annonce et réserver ↗</a>
@@ -268,15 +280,74 @@ function renderDetail(d){
 
 function route(quiet){
   document.body.classList.toggle("quiet", !!quiet);
-  const id = decodeURIComponent(location.hash.slice(1));
-  const d = DATA.find(x => x.id === id);
-  document.getElementById("list-view").hidden = !!d;
-  document.getElementById("detail-view").hidden = !d;
-  document.body.classList.toggle("is-detail", !!d);
-  if(d){ renderDetail(d); document.title = d.name + " · Ski 2027";
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const d = DATA.find(x => x.id === hash);
+  const view = hash === "checklist" ? "checklist" : d ? "detail" : "list";
+  document.getElementById("list-view").hidden = view !== "list";
+  document.getElementById("detail-view").hidden = view !== "detail";
+  document.getElementById("checklist-view").hidden = view !== "checklist";
+  document.body.classList.toggle("is-detail", view !== "list");
+  document.querySelectorAll("[data-nav]").forEach(a => a.setAttribute("aria-current", (a.dataset.nav === "checklist") === (view === "checklist") ? "page" : "false"));
+  if(view === "detail"){ renderDetail(d); document.title = d.name + " · Ski 2027";
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".bar i").forEach(b => b.style.width = b.dataset.w + "%"))); }
+  else if(view === "checklist"){ renderChecklist(quiet); document.title = "Checklist · Ski 2027"; }
   else { renderList(); document.title = "Ski 2027 · 6 au 13 mars · 6 adultes"; }
 }
+
+// ---------- Checklist ----------
+let CL_ROWS = null;
+function renderChecklist(quiet){
+  const box = document.getElementById("sections");
+  if(!CL_ROWS){ box.innerHTML = ""; return; }
+  const tasks = [...new Set(CL_ROWS.map(r => r.task))];
+  const done = CL_ROWS.filter(r => r.done).length, all = CL_ROWS.length;
+  const p = all ? Math.round(100 * done / all) : 0;
+  document.getElementById("pct").textContent = p + "%";
+  requestAnimationFrame(() => document.getElementById("ring").style.setProperty("--p", p));
+  document.getElementById("summary").textContent = all ? (done === all ? "Tout est prêt ! 🎉" : `${done} sur ${all} validés`) : "Aucune tâche pour l'instant";
+  let i = 0;
+  box.innerHTML = tasks.map(t => {
+    const items = CL_ROWS.filter(r => r.task === t).sort((a, b) => PEOPLE.indexOf(a.person) - PEOPLE.indexOf(b.person));
+    const dn = items.filter(x => x.done).length;
+    return `<div class="section">
+      <h3>${esc(t)} <small>${dn}/${items.length}</small></h3>
+      <div class="people">${items.map(it => `
+        <button type="button" class="person${it.done ? " done" : ""}${it.person === ME ? " me" : ""}" style="--i:${i++}" data-task="${esc(it.task)}" data-person="${esc(it.person)}" aria-pressed="${it.done}">
+          <div class="box-ic">${it.done ? "✓" : ""}</div>${avatar(it.person)}
+          <span>${esc(it.person)}${it.person === ME ? " (toi)" : ""}<small>${it.done ? "Validé ✨" : "En attente · clique pour cocher"}</small></span>
+        </button>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+async function loadChecklist(){
+  try{ CL_ROWS = await sb("checklist?select=task,person,done&order=task"); }
+  catch(e){ document.getElementById("summary").textContent = "Checklist indisponible pour le moment"; }
+  if(!document.getElementById("checklist-view").hidden) renderChecklist(true);
+}
+document.getElementById("cl-refresh").addEventListener("click", loadChecklist);
+document.addEventListener("click", async e => {
+  const b = e.target.closest(".person");
+  if(!b || !CL_ROWS) return;
+  const row = CL_ROWS.find(r => r.task === b.dataset.task && r.person === b.dataset.person);
+  if(!row) return;
+  row.done = !row.done;
+  if(row.done) burst(e.clientX, e.clientY, "🎉");
+  renderChecklist(true);
+  try{
+    await sb(`checklist?task=eq.${encodeURIComponent(row.task)}&person=eq.${encodeURIComponent(row.person)}`, {method:"PATCH", prefer:"return=minimal", body:{done:row.done}});
+    toast(row.done ? `${row.person} : validé ✅` : `${row.person} : décoché`);
+  }catch(err){ row.done = !row.done; renderChecklist(true); toast("Oups, ça n'a pas été enregistré. Réessaie !"); }
+});
+
+// ---------- Galerie ----------
+const lb = document.createElement("dialog"); lb.className = "lightbox";
+lb.innerHTML = '<img alt="" referrerpolicy="no-referrer"><button type="button" class="lb-close" aria-label="Fermer">✕</button>';
+document.body.appendChild(lb);
+lb.addEventListener("click", () => lb.close());
+document.addEventListener("click", e => {
+  const g = e.target.closest(".gthumb"); if(!g) return;
+  lb.querySelector("img").src = g.dataset.src; lb.showModal();
+});
 
 let lastHash = location.hash;
 window.addEventListener("hashchange", () => {
@@ -294,8 +365,9 @@ document.getElementById("private").addEventListener("change", renderList);
 meListeners.push(() => route(true));
 route();
 loadVotes();
-setInterval(loadVotes, 30000);
-addEventListener("focus", loadVotes);
+loadChecklist();
+setInterval(() => { loadVotes(); loadChecklist(); }, 30000);
+addEventListener("focus", () => { loadVotes(); loadChecklist(); });
 
 // Halo lumineux qui suit la souris sur les cartes
 document.addEventListener("pointermove", e => {
@@ -307,6 +379,6 @@ document.addEventListener("pointermove", e => {
 });
 
 </script>
-<script src="snow.js?v=8"></script>
+<script src="snow.js?v=10"></script>
 </body>
 </html>
